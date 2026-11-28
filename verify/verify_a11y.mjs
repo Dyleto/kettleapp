@@ -75,6 +75,19 @@ const open = async (options, path) => {
   const p = await signIn(ctx);
   await p.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
   await settle(p);
+  // L'écran chargé, et non ses formes de chargement, qui n'ont pas de
+  // titre : lu juste après `settle`, un écran sur quinze en comptait zéro
+  // sur la CI, un autre à chaque fois — reproduit en bridant le
+  // processeur. Un écran sans titre fait attendre huit secondes, puis
+  // tombe ; un écran qui en a deux tombe aussitôt.
+  await p
+    .waitForFunction(
+      () =>
+        [...document.querySelectorAll('h1')].some((h) => h.checkVisibility()),
+      null,
+      { timeout: 8000 }
+    )
+    .catch(() => {});
   return { ctx, p };
 };
 /** Les titres de niveau 1 qu'un lecteur d'écran trouve : ceux qu'on voit. */
@@ -159,6 +172,14 @@ const contrast = (locator) =>
     const p = await ctx.newPage();
     await p.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
     await settle(p);
+    // La page chargée : bridée à ×4, elle n'avait encore ni repère
+    // principal ni titre d'onglet. Sans repère du tout, l'attente rend la
+    // main et l'assertion tombe.
+    await p
+      .locator('main')
+      .first()
+      .waitFor({ timeout: 8000 })
+      .catch(() => {});
     const page = await p.evaluate(() => {
       const target = document.getElementById(
         (
