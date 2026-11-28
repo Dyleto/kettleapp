@@ -8,6 +8,9 @@ interface SaveAsTemplateSheetProps {
   defaultName: string;
   /** « Le programme de Sarah ne bouge pas » ; sans prénom, « du client ». */
   clientFirstName?: string;
+  /** Ce qui est copié, avec son article : « de cette séance », ou « des 6
+   * séances du programme » depuis le pied du rail. */
+  copied?: string;
   saving: boolean;
   onSave: (name: string) => void;
   onClose: () => void;
@@ -24,6 +27,7 @@ interface SaveAsTemplateSheetProps {
 export const SaveAsTemplateSheet = ({
   defaultName,
   clientFirstName,
+  copied = 'de cette séance',
   saving,
   onSave,
   onClose,
@@ -40,7 +44,7 @@ export const SaveAsTemplateSheet = ({
           Enregistrer comme modèle
         </Text>
         <Text color="fg.muted" fontSize="sm">
-          Une copie de cette séance, dans tes modèles. Le programme{' '}
+          Une copie {copied}, dans tes modèles. Le programme{' '}
           {clientFirstName ? `de ${clientFirstName}` : 'du client'} ne bouge
           pas.
         </Text>

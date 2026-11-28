@@ -171,14 +171,15 @@ const ClientDetails = () => {
   // Le menu d'une séance, pour le « ⋯ » de l'en-tête comme pour le clic
   // droit sur le rail. Renommer une autre séance que celle qu'on lit l'ouvre
   // d'abord : le nom s'écrit là où il se lit.
-  const { openCopy, openSaveAsTemplate, sheets } = useSessionSheets({
-    sessions,
-    clientId: clientId!,
-    clientFirstName: client?.firstName,
-  });
+  const { openCopy, openCopyToTemplate, openSaveProgram, sheets } =
+    useSessionSheets({
+      sessions,
+      clientId: clientId!,
+      clientFirstName: client?.firstName,
+    });
   const { actionsFor } = useSessionMenu({
     onCopy: openCopy,
-    onSaveAsTemplate: openSaveAsTemplate,
+    onCopyToTemplate: openCopyToTemplate,
     onRename: (sessionId) => {
       renameSession(sessionId);
       const index = sessions.findIndex((s) => s._id === sessionId);
@@ -384,6 +385,7 @@ const ClientDetails = () => {
             activeIndex={currentIndex}
             onSelect={(index) => goToSession(index + 1)}
             onImport={() => setImportOpen(true)}
+            onSaveAsTemplate={openSaveProgram}
             onAddSession={() => {
               // Sur téléphone, le nom d'une séance neuve s'écrit dans sa
               // feuille : son titre y est caché.

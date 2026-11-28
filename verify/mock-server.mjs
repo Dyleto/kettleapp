@@ -995,6 +995,36 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { template });
   }
 
+  // « Copier vers un modèle… » : les séances nommées du client, à la fin du
+  // modèle, comme l'API. Trente au plus : 409 et rien d'écrit.
+  const appendMatch = pathname.match(
+    /^\/api\/coach\/templates\/([^/]+)\/sessions\/from-program$/
+  );
+  if (appendMatch && method === 'POST') {
+    const template = TEMPLATES.find((t) => t._id === appendMatch[1]);
+    if (!template) return sendJson(res, 404, { message: 'Modèle introuvable' });
+    const picked = COACH_SESSIONS.filter((s) =>
+      (body.sessionIds ?? []).includes(s._id)
+    );
+    if (picked.length === 0)
+      return sendJson(res, 404, { message: 'Aucune séance à copier' });
+    if (template.sessions.length + picked.length > 30)
+      return sendJson(res, 409, {
+        message: 'Ce modèle a déjà trente séances, le plafond',
+      });
+    const count = template.sessions.length;
+    template.sessions = [
+      ...template.sessions,
+      ...JSON.parse(JSON.stringify(picked)).map((session, i) => ({
+        ...session,
+        _id: `${template._id}-copie-${count + i + 1}`,
+        order: count + i + 1,
+      })),
+    ];
+    template.updatedAt = new Date().toISOString();
+    return sendJson(res, 200, { template });
+  }
+
   if (pathname === '/api/coach/exercises' && method === 'GET')
     return sendJson(res, 200, EXERCISES);
 

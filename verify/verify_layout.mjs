@@ -586,5 +586,90 @@ const classic = sess2.blocks.find((b) => b.type === 'classic');
   await ctx.close();
 }
 
+{
+  console.log('\n── ce qui se touche montre la main');
+  // Les boutons visibles et actifs dont le curseur n'est pas la main. La
+  // poignée qu'on saisit garde la sienne : elle se glisse avant de se
+  // toucher.
+  const arrows = (p) =>
+    p.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          'button:not(:disabled):not([aria-disabled="true"]), [role="button"]:not([aria-disabled="true"])'
+        ),
+      ]
+        .filter((el) => el.getClientRects().length > 0)
+        .filter(
+          (el) =>
+            !['pointer', 'grab', 'grabbing'].includes(
+              getComputedStyle(el).cursor
+            )
+        )
+        .map(
+          (el) =>
+            el.getAttribute('aria-label') ||
+            el.innerText.trim().split('\n')[0] ||
+            el.tagName.toLowerCase()
+        )
+    );
+  const ctx = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+  });
+  const p = await signIn(ctx);
+  const found = [];
+  for (const path of [
+    '/coach',
+    `/coach/clients/${CLIENT}/s/1`,
+    `/coach/clients/${CLIENT}/journal`,
+  ]) {
+    await p.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
+    await settle(p);
+    found.push(...(await arrows(p)).map((name) => `${path} : ${name}`));
+  }
+  ok(
+    'aucun bouton ne garde la flèche, dans « À lire », l’atelier et les ressentis',
+    found.length === 0,
+    found.slice(0, 6).join(' · ') || 'tous en main'
+  );
+  await ctx.close();
+}
+
+{
+  console.log('\n── la marque : la barre du téléphone et l’onglet');
+  const ctx = await browser.newContext(MOBILE);
+  const p = await signIn(ctx);
+  await p.goto(`${BASE}/client`, { waitUntil: 'domcontentloaded' });
+  await settle(p);
+  const brand = await p.evaluate(() => {
+    const el = document.querySelector('header [data-brand]');
+    return el
+      ? {
+          mascot: !!el.querySelector('[data-mascot]'),
+          text: el.innerText.trim(),
+          visible: el.getClientRects().length > 0,
+        }
+      : null;
+  });
+  ok(
+    'sur téléphone, le personnage précède « KETTLE »',
+    !!brand && brand.visible && brand.mascot && brand.text === 'KETTLE',
+    JSON.stringify(brand)
+  );
+  // Le navigateur prend la première icône qu'il sait lire : le SVG, s'il est
+  // annoncé, et c'est lui qui porte le personnage.
+  const icon = await p.evaluate(
+    () =>
+      document.querySelector('link[rel="icon"][type="image/svg+xml"]')?.href ??
+      null
+  );
+  const svg = icon ? await (await fetch(icon)).text().catch(() => '') : '';
+  ok(
+    'l’onglet porte le personnage, en SVG',
+    svg.includes('M41 75q9 8 18 0') && svg.includes('#CF9F3F'),
+    icon ?? '(pas d’icône SVG annoncée)'
+  );
+  await ctx.close();
+}
+
 await browser.close();
 process.exit(failureCount() > 0 ? 1 : 0);

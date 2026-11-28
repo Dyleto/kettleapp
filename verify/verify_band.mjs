@@ -233,7 +233,7 @@ const open = async (n) => {
       (await sheet.getByRole('group', { name: 'Jours conseillés' }).count()) ===
         1 &&
       offered.some((b) => b.startsWith('+ mot pour Sarah')) &&
-      ['Dupliquer', 'Copier vers un client…', 'Enregistrer comme modèle'].every(
+      ['Dupliquer', 'Copier vers un client…', 'Copier vers un modèle…'].every(
         (label) => offered.includes(label)
       ) &&
       offered.includes('Supprimer la séance 1'),

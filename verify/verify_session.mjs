@@ -178,7 +178,7 @@ const open = async (n) => {
   ok(
     'le clic droit sur une séance ouvre son menu entier',
     entries.join(' | ') ===
-      'Renommer | Monter | Descendre | Dupliquer | Copier vers un client… | Enregistrer comme modèle | Supprimer la séance 3',
+      'Renommer | Monter | Descendre | Dupliquer | Copier vers un client… | Copier vers un modèle… | Supprimer la séance 3',
     entries.join(' | ')
   );
 
@@ -263,7 +263,7 @@ const open = async (n) => {
   ok(
     'le « ⋯ » de la séance porte tout le reste',
     entries.join(' | ') ===
-      'Renommer | Ajouter un mot d’avant séance | Descendre | Dupliquer | Copier vers un client… | Enregistrer comme modèle | Supprimer la séance 1',
+      'Renommer | Ajouter un mot d’avant séance | Descendre | Dupliquer | Copier vers un client… | Copier vers un modèle… | Supprimer la séance 1',
     entries.join(' | ')
   );
 
@@ -384,12 +384,36 @@ const open = async (n) => {
   await ctx.close();
 }
 
+/** Les modèles du serveur d'essai, tels que la liste les rend. */
+const templateRows = async () =>
+  (await (await fetch(`${API}/api/coach/templates`)).json()).templates;
+const templateOf = async (id) =>
+  (await (await fetch(`${API}/api/coach/templates/${id}`)).json()).template;
+
 {
-  console.log('\n── « Enregistrer comme modèle »');
+  console.log('\n── « Copier vers un modèle… », vers un nouveau');
   const { ctx, p } = await open(1);
   const sessions = await serverSessions();
   await openHeaderMenu(p, 1);
-  await choose(p, 'Enregistrer comme modèle');
+  await choose(p, 'Copier vers un modèle…');
+  const list = p.getByRole('dialog', { name: /^Copier la séance 1 vers/ });
+  const first = await list
+    .getByRole('button')
+    .first()
+    .innerText()
+    .catch(() => '');
+  ok(
+    'la liste des modèles s’ouvre, « Nouveau modèle… » en tête',
+    first.startsWith('Nouveau modèle') &&
+      (await list.locator('[data-template-target]').count()) ===
+        (await templateRows()).length,
+    first
+  );
+  await list
+    .getByRole('button', { name: /^Nouveau modèle/ })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await settle(p);
   const sheet = p.getByRole('dialog', { name: 'Enregistrer comme modèle' });
   const field = sheet.getByRole('textbox', { name: 'Nom du modèle' });
   const selected = await field
@@ -447,6 +471,123 @@ const open = async (n) => {
     '  → et l’annonce, avec de quoi y aller',
     !!listed && p.url().endsWith(`/coach/templates/${listed._id}/s/1`),
     p.url().replace(BASE, '')
+  );
+  await ctx.close();
+}
+
+{
+  console.log('\n── « Copier vers un modèle… », à la fin d’un modèle existant');
+  const { ctx, p } = await open(2);
+  const sessions = await serverSessions();
+  const [target] = await templateRows();
+  await openHeaderMenu(p, 2);
+  await choose(p, 'Copier vers un modèle…');
+  await p
+    .locator(`[data-template-target="${target._id}"]`)
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await settle(p);
+  const after = await templateOf(target._id);
+  const last = after?.sessions.at(-1);
+  ok(
+    'la séance part à la fin du modèle choisi, et le programme ne bouge pas',
+    after?.sessions.length === target.sessionCount + 1 &&
+      last?.name === sessions[1].name &&
+      last?.blocks.length === sessions[1].blocks.length &&
+      (await templateRows()).length === 1 &&
+      (await serverSessions()).length === sessions.length,
+    `${after?.sessions.length} séance(s) dans « ${target.name} », la dernière « ${last?.name} »`
+  );
+  const toast = p.locator('[data-scope="toast"]').filter({
+    hasText: `Séance copiée dans « ${target.name} »`,
+  });
+  await toast
+    .getByRole('button', { name: 'Voir le modèle' })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await settle(p);
+  ok(
+    '  → et l’annonce, avec de quoi aller à la séance copiée',
+    p
+      .url()
+      .endsWith(`/coach/templates/${target._id}/s/${target.sessionCount + 1}`),
+    p.url().replace(BASE, '')
+  );
+  await ctx.close();
+}
+
+{
+  console.log('\n── un modèle plein ne se choisit pas');
+  const { ctx, p } = await open(1);
+  const rows = await templateRows();
+  // Un modèle de trente séances, que le décor n'a pas : la liste le montre.
+  const full = {
+    ...rows[0],
+    _id: 'tpl-plein',
+    name: 'Plein',
+    sessionCount: 30,
+  };
+  await ctx.route(/\/api\/coach\/templates(\?|$)/, (r) =>
+    r.request().method() === 'GET'
+      ? r.fulfill({ json: { templates: [...rows, full] } })
+      : r.fallback()
+  );
+  const posts = [];
+  p.on('request', (request) => {
+    if (/\/sessions\/from-program$/.test(request.url()))
+      posts.push(request.url());
+  });
+  await openHeaderMenu(p, 1);
+  await choose(p, 'Copier vers un modèle…');
+  const row = p.locator('[data-template-target="tpl-plein"]');
+  await row.click({ timeout: 2000 }).catch(() => {});
+  await settle(p);
+  ok(
+    'il reste dans la liste, grisé, avec sa raison, et rien ne part',
+    (await row.getAttribute('aria-disabled').catch(() => null)) === 'true' &&
+      /plein, trente séances/.test(await text(row)) &&
+      posts.length === 0,
+    `${await text(row)} · ${posts.length} envoi(s)`
+  );
+  await ctx.close();
+}
+
+{
+  console.log(
+    '\n── « Enregistrer comme modèle… », au pied du rail : tout le programme'
+  );
+  const { ctx, p } = await open(1);
+  const sessions = await serverSessions();
+  await p
+    .getByRole('button', { name: 'Enregistrer comme modèle…', exact: true })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await settle(p);
+  const sheet = p.getByRole('dialog', { name: 'Enregistrer comme modèle' });
+  const field = sheet.getByRole('textbox', { name: 'Nom du modèle' });
+  ok(
+    'la feuille propose « Programme de Sarah », et dit qu’elle copie tout',
+    (await field.inputValue().catch(() => '')) === 'Programme de Sarah' &&
+      (await text(sheet)).includes(
+        `Une copie des ${sessions.length} séances du programme`
+      ),
+    `${await field.inputValue().catch(() => '(pas de champ)')} · ${(await text(sheet)).replace(/\n+/g, ' | ').slice(0, 140)}`
+  );
+  await p.keyboard.type('Bloc printemps');
+  await sheet
+    .getByRole('button', { name: 'Enregistrer le modèle' })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await settle(p);
+  const saved = (await templateRows()).find((t) => t.name === 'Bloc printemps');
+  const template = saved ? await templateOf(saved._id) : undefined;
+  ok(
+    '  → le modèle porte toutes les séances, dans leur ordre',
+    template?.sessions.map((s) => s.name).join(' · ') ===
+      sessions.map((s) => s.name).join(' · '),
+    template
+      ? template.sessions.map((s) => s.name).join(' · ')
+      : '(aucun modèle de ce nom)'
   );
   await ctx.close();
 }

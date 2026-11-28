@@ -14,10 +14,10 @@ interface Params {
   onRename: (sessionId: string) => void;
   onDuplicate: (sessionId: string) => void;
   onRemove: (sessionId: string) => void;
-  /** Absents dans un modèle : ni copie vers un client, ni modèle d'un
+  /** Absents dans un modèle : ni copie vers un client, ni vers un autre
    * modèle. */
   onCopy?: (sessionId: string) => void;
-  onSaveAsTemplate?: (sessionId: string) => void;
+  onCopyToTemplate?: (sessionId: string) => void;
   /** Les séances dans leur ordre, et le cran qui en déplace une : « Monter »
    * et « Descendre », absents au bout du programme. */
   sessions?: readonly Pick<Session, '_id'>[];
@@ -29,7 +29,7 @@ interface Params {
  * de l'en-tête, et le clic droit sur une séance du rail.
  *
  * Il ne sait rien des feuilles qu'ouvrent « Copier vers un client… » et
- * « Enregistrer comme modèle » : la page du client les tient
+ * « Copier vers un modèle… » : la page du client les tient
  * (`useSessionSheets`), et celle d'un modèle n'en a pas. Les y mettre ici
  * aurait fait importer les modèles par le coach, et le coach par les
  * modèles.
@@ -39,7 +39,7 @@ export const useSessionMenu = ({
   onDuplicate,
   onRemove,
   onCopy,
-  onSaveAsTemplate,
+  onCopyToTemplate,
   sessions = [],
   onMove,
 }: Params) => {
@@ -87,11 +87,15 @@ export const useSessionMenu = ({
         icon: <LuUsers size={14} />,
         onSelect: () => onCopy(session._id),
       },
-      onSaveAsTemplate && {
+      // « Copier » et non « Enregistrer comme modèle » : c'est une séance
+      // qui part, et le programme entier s'enregistre au pied du rail. Le
+      // libellé d'avant laissait croire qu'on enregistrait la séance
+      // (retour de terrain).
+      onCopyToTemplate && {
         value: 'template',
-        label: 'Enregistrer comme modèle',
+        label: 'Copier vers un modèle…',
         icon: <LuLayoutGrid size={14} />,
-        onSelect: () => onSaveAsTemplate(session._id),
+        onSelect: () => onCopyToTemplate(session._id),
       },
       {
         value: 'remove',

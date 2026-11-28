@@ -188,5 +188,40 @@ export default {
       ],
       falls: ['l’aperçu suit la page jusqu’au bas de la séance'],
     },
+    {
+      name: 'les boutons nus retrouvent la flèche',
+      edits: [
+        {
+          file: 'src/theme.ts',
+          from: "      { cursor: 'pointer' },",
+          to: '      {},',
+        },
+      ],
+      falls: [
+        'aucun bouton ne garde la flèche, dans « À lire », l’atelier et les ressentis',
+      ],
+    },
+    {
+      name: 'le personnage quitte la barre du téléphone',
+      edits: [
+        {
+          file: 'src/shared/components/MobileTopBar.tsx',
+          from: '        <Mascot mood="hello" size={22} />\n',
+          to: '',
+        },
+      ],
+      falls: ['sur téléphone, le personnage précède « KETTLE »'],
+    },
+    {
+      name: 'l’onglet perd son icône SVG',
+      edits: [
+        {
+          file: 'index.html',
+          from: '    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />\n',
+          to: '',
+        },
+      ],
+      falls: ['l’onglet porte le personnage, en SVG'],
+    },
   ],
 };

@@ -183,6 +183,47 @@ export const useImportTemplate = () => {
  * programme d'un client, c'est souvent pour aller le retoucher aussitôt
  * avant de le donner à un autre.
  */
+/**
+ * « Copier vers un modèle » : une séance d'un client, à la fin d'un modèle
+ * qui existe.
+ *
+ * Le modèle revient entier : son détail est remplacé par la réponse, pour
+ * qu'« Voir le modèle » l'ouvre avec la séance copiée, sans relecture. La
+ * liste est relue : son nombre de séances vient de changer.
+ */
+export const useCopyToTemplate = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      templateId,
+      clientId,
+      sessionIds,
+    }: {
+      templateId: string;
+      clientId: string;
+      sessionIds: string[];
+    }) => templateService.appendFromProgram(templateId, clientId, sessionIds),
+    onSuccess: (template: Template) => {
+      queryClient.setQueryData(
+        queryKeys.coach.templates.detail(template._id),
+        template
+      );
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.coach.templates.lists(),
+      });
+    },
+    onError: () => {
+      toaster.create({
+        title: 'La séance n’a pas été copiée',
+        description:
+          'Le modèle et le programme du client n’ont pas bougé. Réessaie.',
+        type: 'error',
+      });
+    },
+  });
+};
+
 export const useSaveAsTemplate = () => {
   const queryClient = useQueryClient();
 

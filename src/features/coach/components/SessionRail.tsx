@@ -40,6 +40,9 @@ interface SessionRailProps {
   /** « Importer un modèle… », au pied du rail : absent d'un modèle, qu'on
    * n'importe pas dans un autre. */
   onImport?: () => void;
+  /** « Enregistrer comme modèle… », sous l'import : tout le programme.
+   * Absent d'un modèle, comme l'import. */
+  onSaveAsTemplate?: () => void;
   onReorder?: (orderedSessionIds: string[]) => void;
   /**
    * Ce que le client a fait de ses séances : d'où le rail tire, pour
@@ -276,6 +279,7 @@ export const SessionRail = ({
   onSelect,
   onAddSession,
   onImport,
+  onSaveAsTemplate,
   onReorder,
   history,
   menuFor,
@@ -386,6 +390,23 @@ export const SessionRail = ({
             _hover={{ color: 'fg' }}
           >
             Importer un modèle…
+          </Box>
+        )}
+        {/* Au pied du rail, à côté de son inverse : c'est le programme qui
+            part, toutes ses séances. Dans le menu d'une séance, le même
+            libellé laissait croire qu'on enregistrait cette séance-là
+            (retour de terrain). */}
+        {onSaveAsTemplate && (
+          <Box
+            as="button"
+            onClick={onSaveAsTemplate}
+            minH="44px"
+            fontSize="sm"
+            color="fg.muted"
+            textAlign="center"
+            _hover={{ color: 'fg' }}
+          >
+            Enregistrer comme modèle…
           </Box>
         )}
       </VStack>

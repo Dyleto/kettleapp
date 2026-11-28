@@ -331,6 +331,15 @@ const customConfig = defineConfig({
       outlineColor: 'app.primary',
       outlineOffset: '2px',
     },
+    // Ce qui se touche le montre. Chakra pose la main sur ses recettes —
+    // `Button`, `Link` —, mais une bonne part des boutons du produit sont
+    // des `Box as="button"`, que le navigateur laisse en flèche : « Ajuster »,
+    // « Ajouter une étiquette », les filtres (retour de terrain : le bon
+    // curseur, « parfois » seulement). Cette règle vit dans la couche de
+    // base : un `cursor` posé sur un composant — la poignée qu'on saisit —
+    // passe devant elle.
+    'button:not(:disabled):not([aria-disabled="true"]), [role="button"]:not([aria-disabled="true"]), [role="tab"], [role="menuitem"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"], summary, select, label[for], a[href]':
+      { cursor: 'pointer' },
     'html, body': {
       backgroundColor: 'bg.canvas', // Utilise la valeur définie au-dessus
       color: 'fg',

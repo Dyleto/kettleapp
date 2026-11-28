@@ -304,11 +304,63 @@ export default {
       edits: [
         {
           file: SHEETS,
-          from: "                      label: 'Voir le modèle',",
-          to: "                      label: 'Voir',",
+          from: "        label: 'Voir le modèle',",
+          to: "        label: 'Voir',",
         },
       ],
       falls: ['→ et l’annonce, avec de quoi y aller'],
+    },
+    {
+      name: '« Nouveau modèle… » ne mène plus à la feuille du nom',
+      edits: [
+        {
+          file: 'src/features/coach/hooks/useSessionSheets.tsx',
+          from: '            setToTemplateId(null);\n            setSaveId(toTemplate._id);',
+          to: '            setToTemplateId(null);',
+        },
+      ],
+      falls: [
+        'la feuille propose le nom de la séance, sélectionné, prêt à la frappe',
+        '→ et dit que le programme de Sarah ne bouge pas',
+        '→ « Enregistrer le modèle » le crée, avec cette seule séance',
+        '→ et l’annonce, avec de quoi y aller',
+      ],
+    },
+    {
+      name: '« Copier vers un modèle… » crée un modèle neuf au lieu de compléter',
+      edits: [
+        {
+          file: 'src/features/template/hooks/useTemplateMutations.ts',
+          from: '    }) => templateService.appendFromProgram(templateId, clientId, sessionIds),',
+          to: '    }) => templateService.fromProgram(clientId, templateId, sessionIds),',
+        },
+      ],
+      falls: [
+        'la séance part à la fin du modèle choisi, et le programme ne bouge pas',
+        '→ et l’annonce, avec de quoi aller à la séance copiée',
+      ],
+    },
+    {
+      name: 'un modèle plein se choisit de nouveau',
+      edits: [
+        {
+          file: 'src/features/coach/components/CopySessionToTemplate.tsx',
+          from: '                    const full = template.sessionCount >= TEMPLATE_SESSION_MAX;',
+          to: '                    const full = false;',
+        },
+      ],
+      falls: ['il reste dans la liste, grisé, avec sa raison, et rien ne part'],
+    },
+    {
+      name: 'le pied du rail n’enregistre plus que la première séance',
+      edits: [
+        {
+          file: 'src/features/coach/hooks/useSessionSheets.tsx',
+          from: '              { clientId, name },',
+          to: '              { clientId, name, sessionIds: [sessions[0]._id] },',
+        },
+      ],
+      falls: ['→ le modèle porte toutes les séances, dans leur ordre'],
     },
   ],
 };

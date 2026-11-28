@@ -123,7 +123,7 @@ laisse croire que l'assertion est creuse alors que rien n'a été cassé.
 
 Les sabotages du banc vivent dans `verify/sabotage/`, un fichier de cas par
 suite. Un cas s'écrit avec le mécanisme qu'il couvre, dans le même commit.
-Il ne se rejoue pas à chaque changement — les 868 prennent trois heures,
+Il ne se rejoue pas à chaque changement — les 904 prennent plus de trois heures,
 répartis sur quatre copies du dépôt (`verify/README.md`) : ils se rejouent
 en une passe complète avant une fusion sur `main`, suite par suite
 (`npm run sabotage -- <suite>`). `npm run sabotage:check` ne lance aucun
@@ -134,7 +134,7 @@ désigne encore un endroit du code, et un seul.
 
 `npm test` (Vitest) éprouve la logique pure, sans navigateur : quelques
 secondes. `npm run verify` mène l'application dans un vrai navigateur :
-soixante-huit suites, neuf minutes environ sur quatre files, et davantage
+soixante-neuf suites, dix minutes environ sur quatre files, et davantage
 en CI. Il attend des états — plus de requête en vol, plus de changement du
 DOM, plus d'animation — et non des durées ; une durée voulue s'écrit
 `hold(page, ms, raison)`. `KETTLE_CPU_THROTTLE=2` bride le processeur des

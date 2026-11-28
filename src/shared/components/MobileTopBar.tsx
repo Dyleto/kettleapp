@@ -1,4 +1,5 @@
 import { Box, HStack, Text } from '@chakra-ui/react';
+import { Mascot } from '@/kit';
 import { Header } from './Header';
 import type { Space } from '@/shared/config/routes';
 
@@ -23,9 +24,15 @@ export const MobileTopBar = ({
     borderColor="whiteAlpha.100"
   >
     <HStack justify="space-between" align="center" px={4} py={2}>
-      <Text fontSize="sm" fontWeight="900" letterSpacing="wider">
-        KETTLE
-      </Text>
+      {/* Le personnage à côté du nom, comme au haut du rail de bureau :
+          seul, « KETTLE » se lisait comme un titre de page, pas comme une
+          marque. */}
+      <HStack gap="8px" data-brand>
+        <Mascot mood="hello" size={22} />
+        <Text fontSize="sm" fontWeight="900" letterSpacing="wider">
+          KETTLE
+        </Text>
+      </HStack>
       <Header waiting={waiting} />
     </HStack>
   </Box>

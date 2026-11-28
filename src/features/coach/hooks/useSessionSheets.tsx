@@ -6,11 +6,14 @@ import { toaster } from '@/shared/components/ui/toasterInstance';
 import { sessionName } from '@/domain/session/name';
 import { useSaveAsTemplate } from '@/features/template';
 import { CopySessionToClient } from '@/features/coach/components/CopySessionToClient';
+import { CopySessionToTemplate } from '@/features/coach/components/CopySessionToTemplate';
 import { SaveAsTemplateSheet } from '@/features/coach/components/SaveAsTemplateSheet';
 
 /**
- * Les deux feuilles que le menu d'une séance ouvre chez un client : copier
- * vers un autre client, enregistrer comme modèle.
+ * Les feuilles que le programme d'un client ouvre : copier une séance vers
+ * un autre client, copier une séance vers un modèle — un existant, ou un
+ * nouveau qu'on nomme —, et enregistrer tout le programme comme modèle,
+ * depuis le pied du rail.
  *
  * Tenues par la page et non par l'atelier de la séance ouverte : le clic
  * droit sur le rail vise une séance qu'on ne lit pas.
@@ -31,9 +34,23 @@ export const useSessionSheets = ({
   const navigate = useNavigate();
   const save = useSaveAsTemplate();
   const [copyId, setCopyId] = useState<string | null>(null);
+  const [toTemplateId, setToTemplateId] = useState<string | null>(null);
   const [saveId, setSaveId] = useState<string | null>(null);
+  const [savingProgram, setSavingProgram] = useState(false);
   const copying = sessions.find((s) => s._id === copyId);
+  const toTemplate = sessions.find((s) => s._id === toTemplateId);
   const saving = sessions.find((s) => s._id === saveId);
+
+  /** Le modèle neuf s'annonce par son nom, avec de quoi y aller. */
+  const saved = (template: { _id: string; name: string }) =>
+    toaster.create({
+      title: `Modèle « ${template.name} » enregistré`,
+      type: 'success',
+      action: {
+        label: 'Voir le modèle',
+        onClick: () => navigate(COACH_ROUTES.templateSession(template._id, 1)),
+      },
+    });
 
   const sheets = (
     <>
@@ -44,6 +61,21 @@ export const useSessionSheets = ({
           sessionOrder={copying.order}
           isOpen
           onClose={() => setCopyId(null)}
+        />
+      )}
+      {toTemplate && (
+        <CopySessionToTemplate
+          clientId={clientId}
+          sessionId={toTemplate._id}
+          sessionOrder={toTemplate.order}
+          clientFirstName={clientFirstName}
+          onClose={() => setToTemplateId(null)}
+          // Un modèle neuf : la feuille qui demande son nom prend la place
+          // de la liste.
+          onNew={() => {
+            setToTemplateId(null);
+            setSaveId(toTemplate._id);
+          }}
         />
       )}
       {saving && (
@@ -58,15 +90,35 @@ export const useSessionSheets = ({
               {
                 onSuccess: (template) => {
                   setSaveId(null);
-                  toaster.create({
-                    title: `Modèle « ${template.name} » enregistré`,
-                    type: 'success',
-                    action: {
-                      label: 'Voir le modèle',
-                      onClick: () =>
-                        navigate(COACH_ROUTES.templateSession(template._id, 1)),
-                    },
-                  });
+                  saved(template);
+                },
+              }
+            )
+          }
+        />
+      )}
+      {savingProgram && (
+        <SaveAsTemplateSheet
+          // Le nom d'un programme n'existe pas : celui du client le dit.
+          defaultName={
+            clientFirstName ? `Programme de ${clientFirstName}` : 'Programme'
+          }
+          clientFirstName={clientFirstName}
+          copied={
+            sessions.length > 1
+              ? `des ${sessions.length} séances du programme`
+              : 'de la séance du programme'
+          }
+          saving={save.isPending}
+          onClose={() => setSavingProgram(false)}
+          // Sans liste : l'API copie tout le programme, dans son ordre.
+          onSave={(name) =>
+            save.mutate(
+              { clientId, name },
+              {
+                onSuccess: (template) => {
+                  setSavingProgram(false);
+                  saved(template);
                 },
               }
             )
@@ -76,5 +128,10 @@ export const useSessionSheets = ({
     </>
   );
 
-  return { openCopy: setCopyId, openSaveAsTemplate: setSaveId, sheets };
+  return {
+    openCopy: setCopyId,
+    openCopyToTemplate: setToTemplateId,
+    openSaveProgram: () => setSavingProgram(true),
+    sheets,
+  };
 };

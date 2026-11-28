@@ -816,6 +816,7 @@ banc actuel, inchangé, qui le prouve.
       s'en va à la fin de l'entrée : laissée, elle faisait entrer tout ce
       qui arrivait ensuite, la carte de repos à la série cochée. Le banc lit
       désormais chaque valeur sur l'animation elle-même.
+
 - [x] **G6** Tirer pour recharger, sur les quatre écrans qui le prévoient.
       La maquette perdue avec le conteneur, les quatre ont d'abord été ceux
       dont le contenu change par l'autre : l'accueil, le programme, « À
@@ -922,7 +923,6 @@ Ceux qui précèdent la planche (H2) sont des choix, dits comme tels. Ceux
 qu'elle a montrés n'ont pas encore de ligne du plan : ils attendent qu'on
 tranche entre la maquette et l'application.
 
-
 La planche (H2) a montré le reste, écran par écran :
 
 - **Sur téléphone, une barre « KETTLE »** coiffe chaque écran, avec
@@ -997,3 +997,41 @@ La planche (H2) a montré le reste, écran par écran :
 Tranché le 16 novembre : la série en cours garde le bloc entier sous elle.
 Ce n'est plus un écart, c'est la maquette qui a changé — son chapitre
 « Séries, repos, exercices à durée » montre désormais la liste du bloc.
+
+## 7. Retours de terrain du 24 novembre
+
+Une liste d'utilisation réelle, rangée par gravité, puis corrigée ligne à
+ligne. Ce qui empêchait de travailler d'abord, ce qui gênait ensuite.
+
+**Bloquant**
+
+- Modèles : 500 à la copie d'une séance, à « Modifier », à
+  l'enregistrement — après avoir écrit. Une séance de modèle est un
+  sous-document, et sa recopie par `{ ...doc }` perdait ses champs
+  (API, `templateOutput`).
+- On/Off et autres blocs à tours : au dernier tour, la flèche disparaissait
+  et le bloc ne se passait plus. Elle devient « Bloc suivant », horloge
+  lancée.
+- Une échelle sans mouvement ne se montait pas (`emptyLadderState`).
+- « Zéro séance sur trois » : une séance datée d'une autre semaine ne fait
+  pas avancer celle qu'on montre ; l'écran dit maintenant où elle est
+  comptée. Le retour parlait d'une séance guidée du jour, chemin qui ne l'a
+  pas reproduit — à rouvrir s'il revient, avec une capture.
+
+**Mise en page** (`verify_layout`)
+
+- Les noms longs et leur rang, la charge centrée, « 10 kg » sur une ligne,
+  « Record » sous la charge, le mot pour le coach sur trois lignes.
+- Plus de barre de défilement dans la séance, plus de double défilement
+  dans les écrans du coach (`useStickyTop`) ; l'aperçu de l'atelier suit la
+  page.
+
+**Le reste**
+
+- La main sur tout ce qui se touche (règle de base du thème).
+- Le personnage à côté de « KETTLE » sur téléphone, et dans l'onglet.
+- « Enregistrer comme modèle… » au pied du rail, pour tout le programme ;
+  « Copier vers un modèle… » au menu d'une séance, vers un modèle existant
+  ou nouveau — choix validé. L'API y gagne
+  `POST /coach/templates/:id/sessions/from-program` : le front qui s'en sert
+  se déploie après elle (H4).

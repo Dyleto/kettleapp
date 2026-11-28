@@ -49,6 +49,23 @@ export const templateService = {
     return data.template;
   },
 
+  /**
+   * « Copier vers un modèle » : des séances d'un client, à la fin d'un
+   * modèle existant. Comme `fromProgram`, rien de la séance ne voyage :
+   * l'API la relit chez le client.
+   */
+  appendFromProgram: async (
+    templateId: string,
+    clientId: string,
+    sessionIds: string[]
+  ) => {
+    const { data } = await api.post<{ template: Template }>(
+      `/api/coach/templates/${templateId}/sessions/from-program`,
+      { clientId, sessionIds }
+    );
+    return data.template;
+  },
+
   rename: async (templateId: string, name: string) => {
     const { data } = await api.patch<{ template: Template }>(
       `/api/coach/templates/${templateId}`,
