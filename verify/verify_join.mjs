@@ -33,7 +33,8 @@ const text = (locator) =>
 /**
  * Le lien ouvert sur la session du décor. `coach` : qui invite ;
  * `linked` : la session suit-elle déjà ce coach ; `failing` : le
- * rattachement échoue, à chaque tentative.
+ * rattachement échoue, à chaque tentative ; `ownLink` : l'API le refuse,
+ * le lien étant celui du compte ouvert.
  */
 const open = async (
   browser,
@@ -42,6 +43,7 @@ const open = async (
     linked = false,
     failing = false,
     signedIn = true,
+    ownLink = false,
   } = {}
 ) => {
   const ctx = await browser.newContext(MOBILE);
@@ -53,6 +55,14 @@ const open = async (
   );
   await ctx.route(/\/api\/auth\/join$/, (r) => {
     joins.push(r.request().postDataJSON()?.invitationToken);
+    if (ownLink)
+      return r.fulfill({
+        status: 409,
+        json: {
+          message:
+            'C’est ton propre lien d’invitation : envoie-le à ton client.',
+        },
+      });
     return failing
       ? r.fulfill({ status: 500, json: { message: 'Panne' } })
       : // Un autre prénom que celui de `/me` : l'accueil ne peut le dire
@@ -182,6 +192,30 @@ const browser = await launch();
     'sans prénom, « Ton coach t’invite sur Kettle »',
     (await text(p.locator('h1'))) === "Ton coach t'invite sur Kettle",
     await text(p.locator('h1'))
+  );
+  await ctx.close();
+}
+
+{
+  console.log('\n── le coach qui ouvre son propre lien');
+  // L'API le refuse (409) et dit quoi faire ; l'écran disait « Réessaie »,
+  // ce qui n'y changeait rien.
+  const { ctx, p } = await open(browser, { ownLink: true });
+  await p
+    .getByRole('button', { name: /^Rejoindre / })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await settle(p);
+  await p
+    .getByRole('alert')
+    .first()
+    .waitFor({ timeout: 4000 })
+    .catch(() => {});
+  const alert = await text(p.getByRole('alert'));
+  ok(
+    'le refus de l’API se lit tel quel, sans « Réessaie »',
+    alert === 'C’est ton propre lien d’invitation : envoie-le à ton client.',
+    alert
   );
   await ctx.close();
 }

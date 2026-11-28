@@ -47,6 +47,16 @@ window.addEventListener('vite:preloadError', () => {
   window.location.reload();
 });
 
+/**
+ * L'aperçu de l'atelier est l'application entière, dans un cadre de la page
+ * du coach. Il ne cherche pas de nouvelle version : sinon il décidait seul,
+ * sans rien savoir de la frappe en cours dans la page qui le porte, et
+ * demandait au service worker de prendre la main — la page du coach se
+ * rechargeait au milieu d'un enregistrement (revue de develop). C'est la
+ * page du coach qui cherche, et qui sait attendre.
+ */
+const framed = window.self !== window.top;
+
 ReactDOM.createRoot(document.getElementById('root')! as HTMLElement).render(
   <Provider>
     <ErrorBoundary>
@@ -56,7 +66,7 @@ ReactDOM.createRoot(document.getElementById('root')! as HTMLElement).render(
           {/* À la racine et non dans `RootLayout`, qui retourne tôt pendant
               le chargement et sur chaque redirection : la vérification des
               nouvelles versions doit tourner dans tous les cas. */}
-          <AppUpdateBanner />
+          {!framed && <AppUpdateBanner />}
           <ErrorHandler />
           <Toaster />
         </AuthProvider>

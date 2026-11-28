@@ -16,7 +16,11 @@ import {
 import { useNavigate, useSearchParams } from 'react-router';
 import { LegalFooter } from '@/shared/components/LegalFooter';
 import { ActionButton, EmptyState, ErrorState, SlowNotice } from '@/kit';
-import { isRefusal } from '@/shared/utils/queryState';
+import {
+  isConflict,
+  isRefusal,
+  serverMessage,
+} from '@/shared/utils/queryState';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 
 /**
@@ -213,7 +217,10 @@ const Join = () => {
           <VStack w="100%" gap="10px">
             {join.isError && (
               <Text role="alert" fontSize="sm" color="fg.muted">
-                Le rattachement n'a pas abouti : rien n'a changé. Réessaie.
+                {/* Un conflit dit pourquoi — son propre lien, pour un
+                    coach — ; réessayer n'y changerait rien. */}
+                {(isConflict(join.error) && serverMessage(join.error)) ||
+                  "Le rattachement n'a pas abouti : rien n'a changé. Réessaie."}
               </Text>
             )}
             <ActionButton

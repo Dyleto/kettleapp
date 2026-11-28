@@ -3,6 +3,7 @@ import { templateService } from '@/features/template/template.service';
 import { toaster } from '@/shared/components/ui/toasterInstance';
 import { queryKeys } from '@/shared/config/queryKeys';
 import type { Session, Template } from '@/shared/types';
+import { toSessionInputs } from '@/domain/session/input';
 
 /** Créer un modèle : un nom, et rien d'autre. Les séances viennent après. */
 export const useCreateTemplate = () => {
@@ -118,8 +119,10 @@ export const useUpdateTemplateSessions = (templateId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // La forme de l'API, comme le programme d'un client : voir
+    // `toSessionInputs`.
     mutationFn: (sessions: Session[]) =>
-      templateService.saveSessions(templateId, sessions),
+      templateService.saveSessions(templateId, toSessionInputs(sessions)),
     onSuccess: (saved: Template) => {
       queryClient.setQueryData(
         queryKeys.coach.templates.detail(templateId),

@@ -247,6 +247,72 @@ const open = async (n = 1) => {
 }
 
 {
+  console.log('\n── un import qui échoue, une frappe en attente');
+  // La frappe attend ses 800 ms quand l'import part, et l'import échoue :
+  // son envoi avait été annulé, et rien ne le relançait — l'atelier restait
+  // « en attente » jusqu'à la frappe suivante (revue de develop). L'horloge
+  // est figée comme plus haut, pour que la frappe soit encore en attente au
+  // moment de l'import.
+  await reset();
+  const ctx = await browser.newContext(WIDE);
+  await ctx.route(/\/program\/import$/, (r) =>
+    r.fulfill({ status: 500, json: { message: 'Erreur serveur' } })
+  );
+  const p = await signIn(ctx);
+  await p.clock.install();
+  await p.goto(`${BASE}/coach/clients/${CLIENT}/s/1`, {
+    waitUntil: 'domcontentloaded',
+  });
+  await settle(p);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const now = await p.evaluate(() => Date.now());
+    const paused = await p.clock
+      .pauseAt(now + 50)
+      .then(() => true)
+      .catch(() => false);
+    if (paused) break;
+  }
+  const tick = async () => {
+    await p.clock.runFor(20).catch(() => {});
+    await settle(p);
+  };
+  const step = async (name, scope = p) => {
+    await scope
+      .getByRole('button', { name })
+      .first()
+      .click({ timeout: 2000 })
+      .catch(() => {});
+    for (let i = 0; i < 3; i++) await tick();
+  };
+  await p
+    .getByRole('button', { name: 'Nom de la séance 1' })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await p.keyboard.type('Brouillon');
+  await p.keyboard.press('Enter');
+  await tick();
+  await step('Importer un modèle…');
+  const dialog = p.getByRole('dialog');
+  await step(/Prise de masse/, dialog);
+  await step('Remplacer le programme', dialog);
+  // Plus aucune frappe : la modification doit partir seule.
+  await p.clock.runFor(5000);
+  await settle(p);
+  let stored = await serverSessions();
+  for (let i = 0; i < 20 && stored[0]?.name !== 'Brouillon'; i++) {
+    await p.clock.runFor(1000).catch(() => {});
+    await settle(p);
+    stored = await serverSessions();
+  }
+  ok(
+    'l’import échoué, la frappe en attente part quand même',
+    stored.length === 6 && stored[0]?.name === 'Brouillon',
+    `${stored.length} séances, la 1 : ${stored[0]?.name}`
+  );
+  await ctx.close();
+}
+
+{
   console.log('\n── partir d’un modèle');
   await reset();
   // Un programme vide : le serveur d'essai en importe un vide, puis

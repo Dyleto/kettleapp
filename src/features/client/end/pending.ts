@@ -15,7 +15,7 @@ import {
 import { sessionName } from '@/domain/session/name';
 import { queryKeys } from '@/shared/config/queryKeys';
 import { toaster } from '@/shared/components/ui/toasterInstance';
-import { isRefusal } from '@/shared/utils/queryState';
+import { isFinalRefusal } from '@/shared/utils/queryState';
 import { completionPayload } from './sending';
 
 /**
@@ -112,7 +112,9 @@ export const flushPending = async (
       forgetProgress(session._id);
       outcomes.push({ session, sent: true });
     } catch (error) {
-      if (!isRefusal(error)) break;
+      // Un refus du moment — 401, 408, 429 — garde tout, comme une coupure :
+      // voir `isFinalRefusal`.
+      if (!isFinalRefusal(error)) break;
       writeProgress(session._id, { pending: undefined });
       outcomes.push({ session, sent: false });
     }

@@ -21,6 +21,7 @@ import {
   hold,
   start,
   leaveSession,
+  finishFromPause,
 } from './common.mjs';
 
 const CLIENT = '507f1f77bcf86cd799439012';
@@ -151,6 +152,74 @@ const browser = await launch();
   );
   await leaveSession(p).catch(() => {});
   ok('  → la séance fermée, la version s’installe', await reloaded(p));
+  await ctx.close();
+}
+
+{
+  console.log('\n── la fin d’une séance');
+  // La séance se démontait à la dernière série : une version retenue
+  // pendant l'effort rechargeait l'écran de fin, et une version arrivée
+  // pendant le ressenti emportait l'effort et le mot.
+  const ctx = await browser.newContext(MOBILE);
+  const p = await signIn(ctx);
+  await start(p, 'sess1');
+  await finishFromPause(p);
+  await p
+    .getByRole('button', { name: 'Continuer', exact: true })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await settle(p);
+  await p
+    .getByRole('radio', { name: /Juste/ })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await mark(p);
+  await newVersion(p);
+  await hold(p, 1500, 'une seconde et demie sans rechargement ni bandeau');
+  ok(
+    'le ressenti en cours n’est ni rechargé ni interrompu, l’effort choisi reste',
+    !(await reloaded(p, 100)) &&
+      (await banner(p).count()) === 0 &&
+      (await p
+        .getByRole('radio', { name: /Juste/ })
+        .getAttribute('aria-checked')
+        .catch(() => null)) === 'true'
+  );
+  await p
+    .getByRole('button', { name: 'Quitter sans envoyer' })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  ok('  → la fin quittée, la version s’installe', await reloaded(p));
+  await ctx.close();
+}
+
+{
+  console.log('\n── l’aperçu de l’atelier ne cherche pas de version');
+  // L'aperçu est l'application dans un cadre de la page du coach. Il
+  // cherchait lui aussi une nouvelle version, et pouvait faire prendre la
+  // main au service worker au milieu d'une frappe du coach.
+  const ctx = await browser.newContext(WIDE);
+  const p = await signIn(ctx);
+  await p.goto(`${BASE}/coach/clients/${CLIENT}/s/2`, {
+    waitUntil: 'domcontentloaded',
+  });
+  await settle(p);
+  const frame = p.frameLocator('iframe').first();
+  await frame
+    .locator('body')
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
+  const inFrame = await p
+    .frames()
+    .find((f) => f !== p.mainFrame() && /\/preview/.test(f.url()))
+    ?.evaluate(() => typeof window.__kettleNewVersion)
+    .catch(() => 'illisible');
+  const onPage = await p.evaluate(() => typeof window.__kettleNewVersion);
+  ok(
+    'seule la page du coach guette les versions, pas l’aperçu qu’elle porte',
+    inFrame === 'undefined' && onPage === 'function',
+    `aperçu : ${inFrame ?? '(pas de cadre)'} · page : ${onPage}`
+  );
   await ctx.close();
 }
 

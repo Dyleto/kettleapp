@@ -134,7 +134,7 @@ export const useProgramAutoSave = ({
     setState('saving');
 
     save(sessions)
-      .then((renvoye) => {
+      .then((returned) => {
         const unchanged = inFlight.current === JSON.stringify(last.current);
         inFlight.current = null;
         setSavedAt(new Date());
@@ -143,8 +143,8 @@ export const useProgramAutoSave = ({
           // Le serveur fait foi : c'est lui qui a posé les rangs, les dates et
           // les identifiants définitifs. On adopte sa version pour que la
           // comparaison suivante porte sur la même forme.
-          adopt(renvoye, JSON.stringify(renvoye));
-          initialize({ sessions: renvoye });
+          adopt(returned, JSON.stringify(returned));
+          initialize({ sessions: returned });
           setState('idle');
           return;
         }
@@ -248,14 +248,22 @@ export const useProgramAutoSave = ({
       replacing.current = true;
       try {
         const sessions = await load();
+        replacing.current = false;
         adopt(sessions, JSON.stringify(sessions));
         initialize({ sessions });
         setState('idle');
-      } finally {
+      } catch (error) {
+        // L'import a échoué : le programme n'a pas bougé, et la dernière
+        // modification, dont l'envoi venait d'être annulé, part maintenant.
+        // Rien ne la relançait : l'atelier restait « en attente » jusqu'à la
+        // frappe suivante, et la perdait si l'onglet se fermait (revue de
+        // develop).
         replacing.current = false;
+        send();
+        throw error;
       }
     },
-    [adopt, initialize]
+    [adopt, initialize, send]
   );
 
   // ── Le retour du réseau ──────────────────────────────────────────────────

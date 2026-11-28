@@ -17,6 +17,7 @@ import { Week } from './Week';
 import type { EndFlowAction, EndFlowState } from './flow';
 import { buildRecap } from './recap';
 import { weekAfter } from './sending';
+import { useClaimUnsavedWork } from '@/shared/hooks/useUnsavedWork';
 
 interface EndFlowProps {
   flow: EndFlowState;
@@ -54,6 +55,15 @@ export const EndFlow = ({
   onLeave,
 }: EndFlowProps) => {
   const { stage } = flow;
+
+  // La fin d'une séance tient la nouvelle version, comme la séance elle-même
+  // (`GuidedSession`), jusqu'à ce qu'on la quitte. La séance se démontait à
+  // la dernière série, et une version retenue pendant l'effort rechargeait
+  // l'écran par-dessus « Séance terminée » ; une version arrivée pendant le
+  // ressenti emportait l'effort et le mot, qui ne vivent que dans l'écran
+  // (revue de develop). Discrète : rien ne s'y envoie sur demande, la
+  // version attend simplement que la fin soit quittée.
+  useClaimUnsavedWork(stage !== 'idle', { quiet: true });
 
   /**
    * Le récapitulatif, calculé à l'ouverture de la fin.

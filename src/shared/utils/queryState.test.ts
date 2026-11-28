@@ -3,7 +3,9 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import {
   isNetworkCut,
   isNotFound,
+  isFinalRefusal,
   isRefusal,
+  retryWrite,
   isUnavailable,
 } from './queryState';
 
@@ -61,6 +63,33 @@ describe('isNotFound', () => {
   it("ne lève pas sur ce qui n'est pas une erreur HTTP", () => {
     expect(isNotFound(new Error('autre chose'))).toBe(false);
     expect(isNotFound(null)).toBe(false);
+  });
+});
+
+describe('retryWrite', () => {
+  // Un serveur qui a répondu a reçu la demande : la refaire la doublait.
+  it('ne retente pas une écriture à laquelle le serveur a répondu', () => {
+    for (const status of [400, 409, 500, 503])
+      expect(retryWrite(0, answered(status))).toBe(false);
+  });
+
+  it('retente une coupure, deux fois', () => {
+    const cut = new AxiosError('Network Error', 'ERR_NETWORK');
+    expect(retryWrite(0, cut)).toBe(true);
+    expect(retryWrite(1, cut)).toBe(true);
+    expect(retryWrite(2, cut)).toBe(false);
+  });
+});
+
+describe('isFinalRefusal', () => {
+  it('vaut pour ce qu’un nouvel essai ne changera pas', () => {
+    for (const status of [400, 404, 409, 410, 422])
+      expect(isFinalRefusal(answered(status))).toBe(true);
+  });
+
+  it('pas pour un refus du moment', () => {
+    for (const status of [401, 403, 408, 429])
+      expect(isFinalRefusal(answered(status))).toBe(false);
   });
 });
 

@@ -68,5 +68,31 @@ export default {
       ],
       falls: [NOW],
     },
+    {
+      name: 'l’aperçu guette de nouveau les versions',
+      edits: [
+        {
+          file: 'src/main.tsx',
+          from: '          {!framed && <AppUpdateBanner />}',
+          to: '          <AppUpdateBanner />',
+        },
+      ],
+      falls: [
+        'seule la page du coach guette les versions, pas l’aperçu qu’elle porte',
+      ],
+    },
+    {
+      name: 'la fin d’une séance ne retient plus la version',
+      edits: [
+        {
+          file: 'src/features/client/end/EndFlow.tsx',
+          from: "  useClaimUnsavedWork(stage !== 'idle', { quiet: true });",
+          to: '',
+        },
+      ],
+      falls: [
+        'le ressenti en cours n’est ni rechargé ni interrompu, l’effort choisi reste',
+      ],
+    },
   ],
 };

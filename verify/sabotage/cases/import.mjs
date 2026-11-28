@@ -120,5 +120,16 @@ export default {
       ],
       falls: [EMPTY],
     },
+    {
+      name: 'un import échoué ne relance plus la frappe en attente',
+      edits: [
+        {
+          file: 'src/features/workshop/hooks/useProgramAutoSave.ts',
+          from: '        replacing.current = false;\n        send();\n        throw error;',
+          to: '        replacing.current = false;\n        throw error;',
+        },
+      ],
+      falls: ['l’import échoué, la frappe en attente part quand même'],
+    },
   ],
 };

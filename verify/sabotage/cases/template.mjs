@@ -230,5 +230,16 @@ export default {
       ],
       falls: [OPENED_EMPTY],
     },
+    {
+      name: 'un modèle envoie de nouveau ses séances peuplées',
+      edits: [
+        {
+          file: 'src/features/template/hooks/useTemplateMutations.ts',
+          from: '      templateService.saveSessions(templateId, toSessionInputs(sessions)),',
+          to: '      templateService.saveSessions(templateId, sessions),',
+        },
+      ],
+      falls: ['la séance renommée s’enregistre, ses mouvements avec elle'],
+    },
   ],
 };

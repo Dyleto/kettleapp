@@ -128,7 +128,7 @@ const browser = await launch();
   ok(
     '  → le bandeau du coach dit que ce qu’il écrit reste là',
     (await paragraphs(banner(p))) ===
-      'Hors connexion / Ce que tu écris reste sur cet appareil, et s’enregistre au retour du réseau.',
+      'Hors connexion / Ce que tu écris reste dans cette page et s’enregistre au retour du réseau : garde-la ouverte.',
     await paragraphs(banner(p))
   );
   await ctx.setOffline(false);

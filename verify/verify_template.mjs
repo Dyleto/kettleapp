@@ -390,12 +390,25 @@ const main = async () => {
   // vide.
   const copy = copyId ? await serverTemplate(copyId) : null;
   if (copy) {
-    const six = Array.from({ length: 6 }, (_, i) => ({
-      ...copy.sessions[i % copy.sessions.length],
-      _id: undefined,
-      order: i + 1,
-      name: `Séance ${i + 1}`,
-    }));
+    // À la forme d'entrée de l'API : chaque mouvement par son identifiant,
+    // comme l'atelier l'envoie. Peuplé, le serveur d'essai le refuse,
+    // comme l'API.
+    const six = Array.from({ length: 6 }, (_, i) => {
+      const source = copy.sessions[i % copy.sessions.length];
+      return {
+        ...source,
+        _id: undefined,
+        order: i + 1,
+        name: `Séance ${i + 1}`,
+        blocks: source.blocks.map((block) => ({
+          ...block,
+          exercises: block.exercises.map(({ exercise, ...rest }) => ({
+            ...rest,
+            exerciseId: exercise._id,
+          })),
+        })),
+      };
+    });
     await fetch(`${API}/api/coach/templates/${copyId}/sessions`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -467,6 +480,45 @@ const main = async () => {
         .locator('main')
         .getByRole('button', { name: 'Créer un modèle' })
         .count()) === 1 && text.includes('Enregistrer comme modèle')
+    );
+    await ctx.close();
+  }
+
+  {
+    console.log('\n── un modèle qui porte des exercices s’enregistre');
+    // Le modèle du décor porte des mouvements : renommer une séance
+    // renvoie toutes ses séances, mouvements compris. L'atelier les
+    // envoyait peuplés, et l'API — le serveur d'essai aussi désormais —
+    // répondait 400 : rien ne s'enregistrait (revue de develop).
+    const ctx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const p = await signIn(ctx);
+    const before = await serverTemplate('tpl1');
+    await p.goto(`${BASE}/coach/templates/tpl1/s/1`, {
+      waitUntil: 'domcontentloaded',
+    });
+    await settle(p);
+    const field = p.getByRole('textbox', { name: /^Nom de la séance 1$/ });
+    if (!(await field.count()))
+      await p
+        .getByRole('button', { name: /^Nom de la séance 1$/ })
+        .click({ timeout: 2000 })
+        .catch(() => {});
+    await field.fill('Poussée lourde').catch(() => {});
+    await field.press('Enter').catch(() => {});
+    await autosaved(p);
+    const after = await serverTemplate('tpl1');
+    const moves = (t) =>
+      (t?.sessions[0]?.blocks ?? []).flatMap((b) =>
+        b.exercises.map((e) => e.exercise?.name)
+      );
+    ok(
+      'la séance renommée s’enregistre, ses mouvements avec elle',
+      moves(before).length > 0 &&
+        after?.sessions[0]?.name === 'Poussée lourde' &&
+        JSON.stringify(moves(after)) === JSON.stringify(moves(before)),
+      `« ${after?.sessions[0]?.name} » · ${moves(after).join(', ')}`
     );
     await ctx.close();
   }

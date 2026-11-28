@@ -362,5 +362,16 @@ export default {
       ],
       falls: ['→ le modèle porte toutes les séances, dans leur ordre'],
     },
+    {
+      name: 'les écritures repartent de nouveau quoi que le serveur dise',
+      edits: [
+        {
+          file: 'src/shared/config/queryClient.ts',
+          from: '      retry: retryWrite,',
+          to: '      retry: 2,',
+        },
+      ],
+      falls: ['une écriture à laquelle le serveur a répondu ne repart pas'],
+    },
   ],
 };

@@ -23,6 +23,7 @@ import {
   clean,
   autosaved,
   gone,
+  hold,
 } from './common.mjs';
 
 const CLIENT = '507f1f77bcf86cd799439012';
@@ -512,6 +513,34 @@ const templateOf = async (id) =>
       .url()
       .endsWith(`/coach/templates/${target._id}/s/${target.sessionCount + 1}`),
     p.url().replace(BASE, '')
+  );
+  await ctx.close();
+}
+
+{
+  console.log('\n── une copie à laquelle le serveur répond 500');
+  // Toutes les écritures repartaient deux fois, quoi que le serveur ait
+  // dit : une copie qui répondait 500 après avoir écrit en posait trois
+  // (« une erreur 500, et ça m'en crée quand même »).
+  const { ctx, p } = await open(2);
+  const posts = [];
+  await ctx.route(/\/sessions\/from-program$/, (r) => {
+    posts.push(r.request().url());
+    return r.fulfill({ status: 500, json: { message: 'Erreur serveur' } });
+  });
+  const [target] = await templateRows();
+  await openHeaderMenu(p, 2);
+  await choose(p, 'Copier vers un modèle…');
+  await p
+    .locator(`[data-template-target="${target._id}"]`)
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  // Le temps de deux reprises, à leur rythme par défaut (1 s, puis 2 s).
+  await hold(p, 4000, 'le temps que d’éventuelles reprises partent');
+  ok(
+    'une écriture à laquelle le serveur a répondu ne repart pas',
+    posts.length === 1,
+    `${posts.length} envoi(s)`
   );
   await ctx.close();
 }

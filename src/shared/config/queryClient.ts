@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { isRefusal } from '@/shared/utils/queryState';
+import { isRefusal, retryWrite } from '@/shared/utils/queryState';
 
 /**
  * Les réglages de React Query, à une seule adresse.
@@ -34,8 +34,8 @@ export const queryClient = new QueryClient({
       refetchOnMount: true,
     },
     mutations: {
-      // Deux reprises pour les mutations (POST/PUT/DELETE).
-      retry: 2,
+      // Deux reprises, mais sur une coupure seulement : voir `retryWrite`.
+      retry: retryWrite,
     },
   },
 });

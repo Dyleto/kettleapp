@@ -116,5 +116,16 @@ export default {
       ],
       falls: [NAMELESS],
     },
+    {
+      name: 'le refus de son propre lien redevient « Réessaie »',
+      edits: [
+        {
+          file: 'src/features/auth/pages/Join.tsx',
+          from: '                {(isConflict(join.error) && serverMessage(join.error)) ||',
+          to: '                {(false && serverMessage(join.error)) ||',
+        },
+      ],
+      falls: ['le refus de l’API se lit tel quel, sans « Réessaie »'],
+    },
   ],
 };

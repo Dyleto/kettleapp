@@ -52,7 +52,11 @@ const CoachLayout = () => {
       <Box flex={1} minW={0} pb={{ base: bottomTaken ? 0 : '76px', md: 0 }}>
         {!pageOwnsTopBar && <MobileTopBar />}
         <Box as="main" id="contenu" minW={0}>
-          <OfflineBanner line="Ce que tu écris reste sur cet appareil, et s’enregistre au retour du réseau." />
+          {/* « Dans cette page » et non « sur cet appareil » : l'atelier ne
+              garde ses modifications qu'en mémoire, et un onglet fermé les
+              perd. Le bandeau promettait ce qui n'était pas (revue de
+              develop) ; une panne dit ce qui est sauf, et rien de plus. */}
+          <OfflineBanner line="Ce que tu écris reste dans cette page et s’enregistre au retour du réseau : garde-la ouverte." />
           <Outlet />
         </Box>
         {!bottomTaken && <TabBar items={items} />}

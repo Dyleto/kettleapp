@@ -57,7 +57,7 @@ export default {
       edits: [
         {
           file: COACH_LAYOUT,
-          from: '          <OfflineBanner line="Ce que tu écris reste sur cet appareil, et s’enregistre au retour du réseau." />',
+          from: '          <OfflineBanner line="Ce que tu écris reste dans cette page et s’enregistre au retour du réseau : garde-la ouverte." />',
           to: '          <OfflineBanner line="Tu peux faire ta séance : elle s’enverra au retour du réseau." />',
         },
       ],

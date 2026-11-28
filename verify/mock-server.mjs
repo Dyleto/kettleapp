@@ -359,6 +359,22 @@ const sortedTags = () =>
  * `replaceTemplateSessions` passent par le même schéma. Deux copies ici
  * auraient laissé le banc valider une forme que l'API n'envoie pas.
  */
+/**
+ * Ce que l'API refuse à l'entrée (`sessionInputSchema`) : un mouvement sans
+ * `exerciseId`. Le serveur d'essai le repeuplait depuis `exercise._id`, et
+ * l'atelier d'un modèle a pu envoyer ses séances peuplées sans que le banc
+ * le voie — l'API, elle, répondait 400 à tout modèle qui portait un
+ * exercice. Les deux routes d'enregistrement le refusent ici aussi.
+ */
+const refusedInput = (sessions) =>
+  (sessions || []).some((session) =>
+    (session.blocks || []).some((block) =>
+      (block.exercises || []).some(
+        (ex) => typeof ex.exerciseId !== 'string' || ex.exerciseId === ''
+      )
+    )
+  );
+
 const shaped = (sessions, idPrefix) =>
   (sessions || []).map((session, si) => ({
     ...session,
@@ -871,6 +887,8 @@ const server = http.createServer(async (req, res) => {
     /^\/api\/coach\/clients\/([^/]+)\/program\/sessions$/
   );
   if (saveMatch && method === 'PUT') {
+    if (refusedInput(body.sessions))
+      return sendJson(res, 400, { message: 'Données invalides' });
     COACH_SESSIONS = shaped(body.sessions, 'new');
     PUT_COUNT += 1;
     return sendJson(res, 200, COACH_SESSIONS);
@@ -989,6 +1007,8 @@ const server = http.createServer(async (req, res) => {
   if (templateSessionsMatch && method === 'PUT') {
     const template = TEMPLATES.find((t) => t._id === templateSessionsMatch[1]);
     if (!template) return sendJson(res, 404, { message: 'Modèle introuvable' });
+    if (refusedInput(body.sessions))
+      return sendJson(res, 400, { message: 'Données invalides' });
     template.sessions = shaped(body.sessions, 'tpl');
     template.updatedAt = new Date().toISOString();
     PUT_COUNT += 1;

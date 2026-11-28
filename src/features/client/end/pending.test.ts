@@ -82,6 +82,20 @@ describe('le retour du réseau', () => {
     expect(readProgress('sess-a')?.pending).toBeUndefined();
   });
 
+  // Un refus du moment n'est pas un refus : le bilan s'effaçait sur un 429.
+  it('refusé pour l’instant (429, 401), tout reste', async () => {
+    for (const status of [429, 401, 408]) {
+      completeSession.mockRejectedValue(
+        new AxiosError('plus tard', 'ERR_BAD_REQUEST', undefined, undefined, {
+          status,
+        } as never)
+      );
+      queueFeeling('sess-a', feeling);
+      expect(await flushPending([first])).toEqual([]);
+      expect(readProgress('sess-a')?.pending).toBeDefined();
+    }
+  });
+
   it('coupé, tout reste, et la tournée s’arrête', async () => {
     completeSession.mockRejectedValue(cut());
     queueFeeling('sess-a', feeling);

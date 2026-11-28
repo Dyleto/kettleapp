@@ -926,8 +926,10 @@ tranche entre la maquette et l'application.
 La planche (H2) a montré le reste, écran par écran :
 
 - **Sur téléphone, une barre « KETTLE »** coiffe chaque écran, avec
-  l'avatar. La maquette n'en a pas : le titre de l'écran porte l'avatar,
-  et sur l'accueil la pastille « 4 sem. ».
+  l'avatar — et, depuis les retours du 24 novembre, le personnage devant
+  le nom. La maquette n'en a pas : le titre de l'écran porte l'avatar, et
+  sur l'accueil la pastille « 4 sem. ». Sur l'accueil du client, le
+  personnage paraît donc deux fois, dans la barre et à côté du salut.
 - **L'accueil sans programme** n'a pas les trois pastilles de la maquette
   — « Tes séances guidées », « Tes progrès », « Le mot de Julie » —, et
   l'accueil sur grand écran n'a pas « Ensuite dans ton programme », les
@@ -940,8 +942,9 @@ La planche (H2) a montré le reste, écran par écran :
 - **Le chrono d'un exercice à durée attend une touche**, même après le
   décompte ; la maquette le fait partir avec lui. `verify_set` tient ce
   choix : à confirmer avant d'y toucher.
-- **Le mot du ressenti tient sur une ligne**, sur plusieurs dans la
-  maquette, et ses étiquettes y sont plus petites.
+- **Les étiquettes du ressenti** sont plus petites que dans la
+  maquette. Le mot, lui, s'ouvre désormais sur trois lignes, comme elle
+  (retours du 24 novembre).
 - **Téléphone couché**, la barre de progression court sur toute la
   largeur ; la maquette garde l'en-tête du bloc dans la colonne de droite.
 - **Les ressentis sur grand écran** gardent la navigation dépliée, que la
@@ -960,6 +963,21 @@ La planche (H2) a montré le reste, écran par écran :
   maquette n'y met que la durée : sur téléphone, rien d'autre ne le dit, et
   les pastilles « S1 … » qu'elle remplace le disaient en s'estompant (E7b).
   Un choix aussi, à confirmer.
+
+La seconde planche (28 novembre, sur develop) en ajoute trois :
+
+- **« Record » se dit sous la charge, en petit**, et non en pastille à sa
+  suite comme dans la maquette : à la suite, il poussait la charge sur
+  deux lignes. Une demande du terrain (24 novembre), pas un écart à
+  réduire.
+- **Le panneau de « À lire » sur grand écran** met la réponse avant « Ce
+  qui a été fait », et liste aussi ce qui n'a rien de noté (« rien de
+  noté ») ; la maquette donne d'abord ce qui a été fait, réduit à ce qui
+  compte, et finit par « Ajuster la séance ». À trancher.
+- **Un résultat en tours ne se dit pas dans « À lire »** : les pastilles
+  d'une séance ne portent que des charges (`domain/inbox/feed.ts`), là où
+  la maquette montre « AMRAP 5 tours ». Le record en tours existe dans
+  Progrès, mais n'y paraît que s'il est parmi les deux plus récents.
 
 - **Une série du détail s'écrit comme partout** — « 12 reps · 26 kg » —
   et non « 12 × 26 kg » comme dans la maquette des ressentis : c'est
