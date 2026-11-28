@@ -188,8 +188,8 @@ export default {
       edits: [
         {
           file: 'src/features/client/guided/scene/BlockSets.tsx',
-          from: '              <Text fontSize="sm" color="fg.muted" minW={0}>\n                {e.name}',
-          to: '              <Text fontSize="sm" color="fg.muted" minW={0} lineClamp={1} maxW="60px">\n                {e.name}',
+          from: '              <SetName name={e.name} rank={rank} color="fg.muted" dim />',
+          to: '              <SetName name={e.name} rank={rank} color="fg.muted" dim lineClamp={1} maxW="60px" />',
         },
       ],
       falls: ['aucun nom de mouvement n’est rogné dans la liste'],

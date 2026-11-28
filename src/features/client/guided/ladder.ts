@@ -42,6 +42,24 @@ export const ladderState = (
 };
 
 /**
+ * Où en est une échelle sans mouvement : `climbed` paliers montés.
+ *
+ * Le coach l'a laissée vide, ou pas encore remplie. Elle n'a aucune série,
+ * et `ladderState` ne pouvait rien en dire : un palier est fait quand toutes
+ * ses séries le sont, et sans série, il l'était d'avance. Chaque marche
+ * s'affichait « faite », « Palier fait » ne menait nulle part, et le client
+ * restait bloqué sur le bloc. Ses paliers se montent alors un à un, comptés
+ * par l'écran, depuis le nombre que le coach a fixé.
+ */
+export const emptyLadderState = (
+  count: number,
+  climbed: number
+): { count: number; done: number; current: number } => {
+  const done = Math.max(0, Math.min(climbed, count));
+  return { count, done, current: done + 1 };
+};
+
+/**
  * Les séries cochées pour se recaler au palier `rung` : tout ce qui est
  * dessous fait, tout ce qui est au-dessus non. Les autres clés — celles
  * des autres blocs — sont gardées telles quelles.

@@ -16,6 +16,7 @@ import {
 } from '@/features/client/guided/amrap';
 import {
   doneUpTo,
+  emptyLadderState,
   ladderState,
   minutesSeconds,
   rungSets,
@@ -99,7 +100,18 @@ export const LadderBlock = ({
     ? step.block.durationMinutes * 60
     : undefined;
   const doneKeys = new Set(done);
-  const state = ladderState(sets, doneKeys);
+  // Sans mouvement, aucune série à cocher : les paliers se comptent ici
+  // (voir `emptyLadderState`). Ce compte ne survit pas à un rechargement ;
+  // il n'y a rien à reprendre d'une échelle vide.
+  const empty = sets.length === 0;
+  const [climbed, setClimbed] = useState(0);
+  const state = empty
+    ? emptyLadderState(reps.length, climbed)
+    : ladderState(sets, doneKeys);
+  const rungDone = (rung: number) =>
+    empty
+      ? rung <= state.done
+      : rungSets(sets, rung).every((set) => doneKeys.has(set.key));
   const allDone = state.count > 0 && state.done === state.count;
   const exercises = [...step.block.exercises].sort((a, b) => a.order - b.order);
 
@@ -158,8 +170,11 @@ export const LadderBlock = ({
   const markRung = () => {
     const rung = state.current;
     if (rung > state.count) return;
-    const keys = rungSets(sets, rung).map((set) => set.key);
-    onDoneChange([...done.filter((key) => !keys.includes(key)), ...keys]);
+    if (empty) setClimbed(rung);
+    else {
+      const keys = rungSets(sets, rung).map((set) => set.key);
+      onDoneChange([...done.filter((key) => !keys.includes(key)), ...keys]);
+    }
     buzz('tap');
     const nowDone = state.done + 1;
     if (nowDone >= state.count) {
@@ -178,7 +193,8 @@ export const LadderBlock = ({
   // au-dessus.
   const goToRung = (rung: number) => {
     setRest(null);
-    onDoneChange(doneUpTo(sets, done, rung));
+    if (empty) setClimbed(rung - 1);
+    else onDoneChange(doneUpTo(sets, done, rung));
   };
 
   const stop = () => {
@@ -248,11 +264,7 @@ export const LadderBlock = ({
         <Rungs
           reps={reps}
           markOf={(rung) =>
-            rungSets(sets, rung).every((set) => doneKeys.has(set.key))
-              ? 'done'
-              : rung === state.current
-                ? 'now'
-                : 'todo'
+            rungDone(rung) ? 'done' : rung === state.current ? 'now' : 'todo'
           }
           onPick={waiting ? undefined : goToRung}
         />

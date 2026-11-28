@@ -75,10 +75,15 @@ export const API = `http://localhost:${MOCK_PORT}`;
  */
 const CPU_THROTTLE = Number(process.env.KETTLE_CPU_THROTTLE ?? 1);
 
-export const launch = async () => {
-  const browser = await chromium.launch(
-    CHROME ? { executablePath: CHROME } : {}
-  );
+export const launch = async ({ scrollbars = false } = {}) => {
+  const browser = await chromium.launch({
+    ...(CHROME ? { executablePath: CHROME } : {}),
+    // Playwright lance Chromium sans barres de défilement
+    // (`--hide-scrollbars`) : une barre revenue dans la séance restait
+    // invisible au banc, et l'assertion qui la refusait passait sabotée.
+    // Une suite qui mesure une barre la demande.
+    ...(scrollbars ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {}),
+  });
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (options) => {
     const ctx = await newContext(options);

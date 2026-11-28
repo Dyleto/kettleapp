@@ -132,6 +132,7 @@ export const JournalDetail = ({
                 </VStack>
                 <Text
                   maxW="55%"
+                  data-done-value
                   fontWeight={line.noted ? '700' : '400'}
                   textAlign="right"
                   fontVariantNumeric="tabular-nums"

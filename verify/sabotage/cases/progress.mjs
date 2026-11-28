@@ -474,7 +474,7 @@ export default {
       edits: [
         {
           file: DETAIL,
-          from: '                    {record && <Chip tone="amber">Record</Chip>}',
+          from: '                    {record && <Eyebrow tone="amber">Record</Eyebrow>}',
           to: '',
         },
       ],

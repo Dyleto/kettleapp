@@ -192,12 +192,16 @@ export const NumberStepper = ({
               justFocused.current = false;
               event.preventDefault();
             }}
-            w="4.2ch"
+            // La largeur de ce qu'il porte, et non 4,2 chiffres alignés à
+            // droite : « 26 » laissait deux chiffres de vide à sa gauche, et
+            // « 26 kg » se tenait une vingtaine de pixels à droite de « comme
+            // la dernière fois » (retour de terrain).
+            w={`${Math.max(text.length, 1) + 0.4}ch`}
             h="auto"
             p={0}
             border="none"
             bg="transparent"
-            textAlign="right"
+            textAlign="center"
             fontFamily="heading"
             // Exclu de la règle qui ramène les champs à 16 px contre le zoom
             // d'iOS (voir `theme.ts`) : au-dessus de 16 px, iOS ne zoome pas.

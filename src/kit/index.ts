@@ -45,6 +45,7 @@ export { Strokes, type StrokeShape } from './Strokes';
 export { ToggleRow } from './ToggleRow';
 export { ZoneFailure } from './ZoneFailure';
 export { DrawnCheck } from './DrawnCheck';
+export { useStickyTop } from './useStickyTop';
 export {
   MOTION,
   STAGGER_MS,

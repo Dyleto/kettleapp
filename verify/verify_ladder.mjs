@@ -356,5 +356,61 @@ const climb = async (p) => {
   await ctx.close();
 }
 
+// ── Une échelle sans mouvement ──────────────────────────────────────────
+//
+// Le coach l'a laissée vide. Sans série, chaque palier passait pour fait,
+// et « Palier fait » ne menait nulle part : le client restait sur le bloc.
+{
+  console.log('\n── une échelle sans mouvement');
+  const emptyLadder = {
+    ...base,
+    _id: 'sess-empty-ladder',
+    order: 10,
+    blocks: [
+      { ...base.blocks[0], order: 1, exercises: [] },
+      {
+        ...program.sessions.find((s) => s._id === 'sess2').blocks[1],
+        order: 2,
+      },
+    ],
+  };
+  const ctx = await browser.newContext(MOBILE);
+  await ctx.route(/\/api\/client\/program(\?|$)/, (r) =>
+    r.fulfill({
+      json: {
+        program: { ...program, sessions: [...program.sessions, emptyLadder] },
+        coaches: COACHES,
+      },
+    })
+  );
+  const p = await signIn(ctx);
+  await start(p, 'sess-empty-ladder');
+  const marked = () =>
+    p
+      .getByRole('button', { name: /^Palier \d+ — .*, fait$/ })
+      .count()
+      .catch(() => -1);
+  ok(
+    'elle part du premier palier, aucun n’est fait d’avance',
+    (await eyebrow(p)) === 'PALIER 1 SUR 3' && (await marked()) === 0,
+    `${await eyebrow(p)} · ${await marked()} marche(s) faite(s)`
+  );
+  await climb(p);
+  const second = await eyebrow(p);
+  await climb(p);
+  await climb(p);
+  await pastInterlude(p);
+  const block = await p
+    .locator('[aria-label="Séance guidée"] [role="progressbar"]')
+    .getAttribute('aria-valuetext', { timeout: 2000 })
+    .catch(() => '');
+  ok(
+    '  → « Palier fait » la monte, et le dernier passe au bloc suivant',
+    second === 'PALIER 2 SUR 3' && /^Bloc 2 sur 2/.test(clean(block ?? '')),
+    `${second} · ${block}`
+  );
+  await ctx.close();
+}
+
 await browser.close();
 process.exit(failureCount() > 0 ? 1 : 0);

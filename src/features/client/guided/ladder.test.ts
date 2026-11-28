@@ -3,6 +3,7 @@ import { setsOfBlock } from '@/domain/session/sets';
 import { makeBlock, makeBlockExercise, makeExercise } from '@/domain/fixtures';
 import {
   doneUpTo,
+  emptyLadderState,
   ladderState,
   minutesSeconds,
   rungCount,
@@ -48,6 +49,24 @@ describe('ladderState', () => {
   it('passe au-delà du dernier quand tout est fait', () => {
     const all = new Set(sets.map((set) => set.key));
     expect(ladderState(sets, all)).toEqual({ count: 4, done: 4, current: 5 });
+  });
+});
+
+describe('emptyLadderState', () => {
+  // Le défaut réparé : sans série, chaque palier passait pour fait, et
+  // « Palier fait » ne menait nulle part.
+  it('une échelle vide part du premier palier, aucun fait', () => {
+    expect(emptyLadderState(3, 0)).toEqual({ count: 3, done: 0, current: 1 });
+  });
+
+  it('chaque palier monté avance d’une marche, le dernier ferme l’échelle', () => {
+    expect(emptyLadderState(3, 2)).toEqual({ count: 3, done: 2, current: 3 });
+    expect(emptyLadderState(3, 3)).toEqual({ count: 3, done: 3, current: 4 });
+  });
+
+  it('ne dépasse ni le haut ni le bas de l’échelle', () => {
+    expect(emptyLadderState(3, 9).done).toBe(3);
+    expect(emptyLadderState(3, -1).done).toBe(0);
   });
 });
 

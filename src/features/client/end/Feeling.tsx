@@ -188,6 +188,10 @@ export const Feeling = ({
               placeholder={`Un mot pour ${coach.inline}, si tu veux`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
+              // Trois lignes d'emblée : sur une seule, le champ se lisait
+              // comme une ligne d'adresse, trop petit pour un mot (retour
+              // de terrain). Il grandit ensuite avec ce qu'on écrit.
+              rows={3}
               border="1px solid"
               borderColor="line"
               borderRadius="lg"

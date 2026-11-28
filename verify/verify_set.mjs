@@ -329,7 +329,9 @@ const browser = await launch();
     [...document.querySelectorAll('[aria-label="Séance guidée"] *')]
       .filter(
         (e) =>
-          e.children.length === 0 &&
+          // Le nom d'une série porte son rang à sa suite, dans un enfant :
+          // il compte quand même, sans quoi la liste n'était plus lue.
+          (e.children.length === 0 || e.hasAttribute('data-set-name')) &&
           /Fentes marchées|Goblet Squat/.test(e.textContent) &&
           e.getClientRects().length > 0
       )

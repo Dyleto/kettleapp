@@ -140,7 +140,7 @@ const SEPTEMBER = new Date('2026-09-05T10:00:00+02:00');
   ok(
     'un mouvement ouvre sa feuille : chaque passage, le plus récent d’abord, avec son format',
     passages.join(' | ') ===
-      '30 août · EMOM 12 reps · 26 kg Record | 26 août · EMOM 12 reps · 24 kg | 22 août · EMOM 12 reps · 20 kg | 19 août · Classique 12 × 24 kg · 12 × 24 kg · 10 × 24 kg · 8 × 22 kg',
+      '30 août · EMOM 12 reps · 26 kg RECORD | 26 août · EMOM 12 reps · 24 kg | 22 août · EMOM 12 reps · 20 kg | 19 août · Classique 12 × 24 kg · 12 × 24 kg · 10 × 24 kg · 8 × 22 kg',
     passages.join(' | ')
   );
   ok(
@@ -165,7 +165,7 @@ const SEPTEMBER = new Date('2026-09-05T10:00:00+02:00');
   ok(
     'une carte de record ouvre la feuille de son mouvement, le record à sa date',
     swingPassages.join(' | ') ===
-      '30 août · EMOM 15 reps · 20 kg | 26 août · EMOM 15 reps · 20 kg Record | 22 août · EMOM 15 reps · 16 kg',
+      '30 août · EMOM 15 reps · 20 kg | 26 août · EMOM 15 reps · 20 kg RECORD | 22 août · EMOM 15 reps · 16 kg',
     swingPassages.join(' | ')
   );
   await ctx.close();
@@ -434,7 +434,7 @@ const recordLines = (scope) =>
         'Corde à sauter Échauffement · 2 min fait',
         'Mountain Climbers Échauffement · 15 reps fait, sans charge notée',
         'Kettlebell Swing EMOM · 15 reps 15 reps · 20 kg',
-        'Goblet Squat EMOM · 12 reps 12 reps · 26 kg Record',
+        'Goblet Squat EMOM · 12 reps 12 reps · 26 kg RECORD',
         'Burpee AMRAP · 10 reps fait, sans charge notée',
         'Row (rameur) AMRAP · 1 min fait',
         'Fentes marchées AMRAP · 20 reps 20 reps · 12 kg',

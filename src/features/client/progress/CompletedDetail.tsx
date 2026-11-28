@@ -225,8 +225,12 @@ export const CompletedDetail = ({
                       </Text>
                     )}
                   </VStack>
+                  {/* « Record » en petit, comme dans la feuille d'un
+                      mouvement : en pastille, il pesait autant que la
+                      charge qu'il désigne. */}
                   <VStack align="end" gap="4px" maxW="55%">
                     <Text
+                      data-done-value
                       fontWeight={line.noted ? '700' : '400'}
                       textAlign="right"
                       fontVariantNumeric="tabular-nums"
@@ -252,7 +256,7 @@ export const CompletedDetail = ({
                         </>
                       )}
                     </Text>
-                    {record && <Chip tone="amber">Record</Chip>}
+                    {record && <Eyebrow tone="amber">Record</Eyebrow>}
                   </VStack>
                 </HStack>
               );

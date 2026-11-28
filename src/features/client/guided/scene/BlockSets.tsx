@@ -2,12 +2,58 @@ import { BlockExercise, PerformedValues, SessionBlock } from '@/shared/types';
 import { type GuidedSet } from '@/domain/session/sets';
 import { blockDefinesOwnMetrics } from '@/domain/session/blocks';
 import { performedKey } from '@/domain/history/lastPerformance';
-import { Box, HStack, Input, VStack, Text } from '@chakra-ui/react';
+import {
+  Box,
+  chakra,
+  HStack,
+  Input,
+  VStack,
+  Text,
+  type TextProps,
+} from '@chakra-ui/react';
 import { DrawnCheck, hitArea, useJustDone } from '@/kit';
 import { formatDuration } from '@/shared/utils/duration';
 import { Fragment, useState } from 'react';
 import { useNumberDraft } from '@/shared/hooks/useNumberDraft';
 import { LuCheck } from 'react-icons/lu';
+
+/**
+ * Le nom d'une série et son rang, d'un seul tenant.
+ *
+ * Le rang était une colonne à part, entre le nom et le repos : avec
+ * « 1 min 30 s » et « 8 reps » à droite, il ne restait au nom qu'un tiers de
+ * la ligne, et « Pompes : Excentriques » passait sur trois lignes, coupé en
+ * plein mot (retour de terrain). Le rang coule à la suite du nom, sans se
+ * couper lui-même : un nom court tient sur une ligne avec lui, un nom long
+ * prend deux lignes et le rang le suit. Le nom prend toute la place libre.
+ */
+const SetName = ({
+  name,
+  rank,
+  dim = false,
+  ...style
+}: {
+  name: string;
+  rank: string;
+  /** Une série qui reste à faire : son rang s'efface un peu plus. */
+  dim?: boolean;
+} & Omit<TextProps, 'children'>) => (
+  <Text fontSize="sm" flex={1} minW={0} data-set-name {...style}>
+    {name}
+    {rank && (
+      <chakra.span
+        color="fg.muted"
+        fontWeight="normal"
+        fontSize="sm"
+        opacity={dim ? 0.7 : 1}
+        whiteSpace="nowrap"
+      >
+        {' '}
+        · {rank}
+      </chakra.span>
+    )}
+  </Text>
+);
 
 /**
  * Un bloc qu'on coche, série par série.
@@ -189,15 +235,7 @@ export const BlockSets = ({
                   boxShadow="0 0 0 3px rgba(207, 159, 63, 0.25)"
                   flexShrink={0}
                 />
-                <Text fontSize="sm" fontWeight="bold" minW={0}>
-                  {e.name}
-                </Text>
-                {rank && (
-                  <Text fontSize="sm" color="fg.muted" flexShrink={0}>
-                    · {rank}
-                  </Text>
-                )}
-                <Box flex={1} />
+                <SetName name={e.name} rank={rank} fontWeight="bold" />
                 <Text
                   fontSize="sm"
                   fontWeight="bold"
@@ -229,15 +267,12 @@ export const BlockSets = ({
                   <Box color="session.rest" flexShrink={0}>
                     <LuCheck size={16} strokeWidth={3} />
                   </Box>
-                  <Text fontSize="md" fontWeight="bold" minW={0} lineClamp={1}>
-                    {e.name}
-                  </Text>
-                  {rank && (
-                    <Text fontSize="sm" color="fg.muted" flexShrink={0}>
-                      · {rank}
-                    </Text>
-                  )}
-                  <Box flex={1} />
+                  <SetName
+                    name={e.name}
+                    rank={rank}
+                    fontSize="md"
+                    fontWeight="bold"
+                  />
                   <Text
                     fontSize="sm"
                     color="fg.muted"
@@ -359,21 +394,8 @@ export const BlockSets = ({
                 )}
               </Box>
               {/* Le nom n'est plus coupé : « Goblet… », « Fentes… » se
-                devinaient. Il passe à la ligne, et le rang garde sa place. */}
-              <Text fontSize="sm" color="fg.muted" minW={0}>
-                {e.name}
-              </Text>
-              {rank && (
-                <Text
-                  fontSize="sm"
-                  color="fg.muted"
-                  opacity={0.7}
-                  flexShrink={0}
-                >
-                  · {rank}
-                </Text>
-              )}
-              <Box flex={1} />
+                devinaient. Il passe à la ligne, le rang à sa suite. */}
+              <SetName name={e.name} rank={rank} color="fg.muted" dim />
               {/* Sur ce qui reste, le repos donne le rythme du bloc : on voit
                 que les squats sont à 1 min et les fentes à 45 s sans avoir à
                 y arriver. Sur ce qui est fait, il n'apprend plus rien — la

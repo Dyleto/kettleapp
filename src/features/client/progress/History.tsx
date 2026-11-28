@@ -33,7 +33,13 @@ import {
   sessionsByDay,
 } from '@/domain/history/journal';
 import type { CompletedSession } from '@/shared/types';
-import { ActionButton, Chip, EmptyState, MonthCalendar } from '@/kit';
+import {
+  ActionButton,
+  Chip,
+  EmptyState,
+  MonthCalendar,
+  useStickyTop,
+} from '@/kit';
 import { CLIENT_ROUTES } from '@/shared/config/routes';
 import { queryKeys } from '@/shared/config/queryKeys';
 import { PullToRefresh } from '@/shared/components/PullToRefresh';
@@ -53,6 +59,8 @@ type ClientSessionsData = ReturnType<typeof useClientSessions>;
  * Tout se calcule depuis l'historique déjà chargé : aucune requête de plus.
  */
 const History = () => {
+  // La séance ouverte se colle sans défilement à elle : voir `useStickyTop`.
+  const { attach: attachAside, top: asideTop } = useStickyTop(24);
   useDocumentTitle('Progrès');
   const navigate = useNavigate();
   const { history, sessions } = useOutletContext<ClientSessionsData>();
@@ -177,10 +185,9 @@ const History = () => {
               <Box
                 as="aside"
                 aria-label="Séance ouverte"
+                ref={attachAside}
                 position="sticky"
-                top="24px"
-                maxH="calc(100dvh - 48px)"
-                overflowY="auto"
+                top={asideTop}
                 bg="bg.surface"
                 borderRadius="18px"
                 p="20px"

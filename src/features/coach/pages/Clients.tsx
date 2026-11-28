@@ -51,7 +51,13 @@ import {
   type ClientFilter,
   type ClientSort,
 } from '@/domain/clients/roster';
-import { ActionButton, EmptyState, LoadFailure, SlowNotice } from '@/kit';
+import {
+  ActionButton,
+  EmptyState,
+  LoadFailure,
+  SlowNotice,
+  useStickyTop,
+} from '@/kit';
 import { isUnavailable } from '@/shared/utils/queryState';
 import { COACH_ROUTES } from '@/shared/config/routes';
 
@@ -70,6 +76,8 @@ import { COACH_ROUTES } from '@/shared/config/routes';
  */
 const Clients = () => {
   const navigate = useNavigate();
+  // L'aperçu se colle sans défilement à lui : voir `useStickyTop`.
+  const { attach: attachAside, top: asideTop } = useStickyTop(24);
   const clientsQuery = useClients();
   const { data: clients = [], isLoading } = clientsQuery;
   const [query, setQuery] = useState('');
@@ -318,10 +326,9 @@ const Clients = () => {
             <Box
               as="aside"
               aria-label="Aperçu du client"
+              ref={attachAside}
               position="sticky"
-              top="24px"
-              maxH="calc(100dvh - 48px)"
-              overflowY="auto"
+              top={asideTop}
               minW={0}
               bg="bg.surface"
               borderRadius="18px"

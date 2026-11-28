@@ -15,7 +15,14 @@ import { COACH_ROUTES } from '@/shared/config/routes';
 import { queryKeys } from '@/shared/config/queryKeys';
 import { useAuth } from '@/shared/contexts/useAuth';
 import { undoable } from '@/shared/components/undoable';
-import { ActionButton, Chip, EmptyState, LoadFailure, Sheet } from '@/kit';
+import {
+  ActionButton,
+  Chip,
+  EmptyState,
+  LoadFailure,
+  Sheet,
+  useStickyTop,
+} from '@/kit';
 import { clientLabel, feedOf } from '@/domain/inbox/feed';
 import { concernedExercise } from '@/domain/inbox/concerned';
 import { useInbox } from '@/features/coach/hooks/useInbox';
@@ -94,6 +101,8 @@ const Inbox = () => {
   const queryClient = useQueryClient();
   const coachId = useAuth().user?.coachId;
   const wide = useBreakpointValue({ base: false, xl: true }) ?? false;
+  // La séance ouverte se colle sans défilement à elle : voir `useStickyTop`.
+  const { attach: attachAside, top: asideTop } = useStickyTop(32);
   const [showRead, setShowRead] = useState(false);
   // La séance ouverte est gardée ici, et non retrouvée dans la liste : un
   // rechargement du fil — le retour sur l'onglet suffit — la ferait
@@ -259,10 +268,9 @@ const Inbox = () => {
           <Box
             as="aside"
             aria-label="La séance ouverte"
+            ref={attachAside}
             position="sticky"
-            top={8}
-            maxH="calc(100vh - 64px)"
-            overflowY="auto"
+            top={asideTop}
             bg="bg.rail"
             borderRadius="card"
             p="20px"

@@ -54,6 +54,7 @@ import {
   PillButton,
   TOUCH,
   LoadingShapes,
+  useStickyTop,
   ZoneFailure,
 } from '@/kit';
 import { Header } from '@/shared/components/Header';
@@ -71,6 +72,8 @@ const ClientDetails = () => {
   const navigate = useNavigate();
   // L'exercice à mettre en vue en arrivant, quand « Ajuster » en désigne un.
   const focusExerciseId = useSearchParams()[0].get('exercise') ?? undefined;
+  // L'aperçu, ou la fiche d'un mouvement, suit la page : voir plus bas.
+  const { attach: attachAside, top: asideTop } = useStickyTop(24);
 
   const clientQuery = useClientDetails(clientId!);
   const { data: client, isLoading } = clientQuery;
@@ -486,7 +489,17 @@ const ClientDetails = () => {
           </Box>
 
           {isWide && activeSession && (
-            <Box w={{ xl: '300px', '2xl': '320px' }} flexShrink={0}>
+            // Étiré à la hauteur de la ligne. La pile aligne ses enfants en
+            // haut, donc cette colonne n'était pas plus haute que l'aperçu
+            // qu'elle porte : collé dans une boîte à sa taille, il ne
+            // pouvait aller nulle part et remontait avec la page. Au bas
+            // d'une longue séance, il fallait remonter tout en haut pour
+            // le relire (retour de terrain).
+            <Box
+              w={{ xl: '300px', '2xl': '320px' }}
+              flexShrink={0}
+              alignSelf="stretch"
+            >
               {asideExercise ? (
                 <Box
                   as="aside"
@@ -497,8 +510,9 @@ const ClientDetails = () => {
                   bg="bg.surface"
                   borderRadius="20px"
                   p="20px"
+                  ref={attachAside}
                   position="sticky"
-                  top={6}
+                  top={asideTop}
                 >
                   <ExerciseSheet
                     exercise={asideExercise}
@@ -507,7 +521,14 @@ const ClientDetails = () => {
                   />
                 </Box>
               ) : (
-                <VStack align="stretch" gap="14px" position="sticky" top={6}>
+                <VStack
+                  ref={attachAside}
+                  align="stretch"
+                  gap="14px"
+                  position="sticky"
+                  top={asideTop}
+                  data-workshop-aside
+                >
                   {/* En haut, pour ne pas sauter d'une vue à l'autre : sous
                       l'aperçu, la bascule changeait de place en changeant
                       de vue. */}

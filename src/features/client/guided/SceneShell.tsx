@@ -113,6 +113,14 @@ export const SceneShell = ({
         h={{ base: 'full', md: '90vh' }}
         maxH={{ base: 'full', md: '720px' }}
         css={{
+          // Pas de barre de défilement dans la séance : elle défile au
+          // doigt, et sur un ordinateur la barre classique — grise, épaisse,
+          // posée au bord de la liste — n'avait rien d'une séance
+          // (retour de terrain, en mode mobile du navigateur). Le
+          // défilement demeure, à la molette comme au doigt ; ce qui
+          // continue se voit coupé par le pied de la scène.
+          '& *': { scrollbarWidth: 'none' },
+          '& *::-webkit-scrollbar': { display: 'none' },
           [LANDSCAPE]: {
             maxWidth: '100%',
             height: '100%',

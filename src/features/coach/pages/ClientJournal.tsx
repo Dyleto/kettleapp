@@ -42,6 +42,7 @@ import {
   MonthCalendar,
   Sheet,
   LoadingShapes,
+  useStickyTop,
 } from '@/kit';
 import { isUnavailable } from '@/shared/utils/queryState';
 import {
@@ -73,6 +74,8 @@ import { sessionName } from '@/domain/session/name';
 const ClientJournal = () => {
   const { clientId } = useParams();
   const navigate = useNavigate();
+  // La séance ouverte se colle sans défilement à elle : voir `useStickyTop`.
+  const { attach: attachAside, top: asideTop } = useStickyTop(24);
 
   const clientQuery = useClientDetails(clientId!);
   const { data: client, isLoading } = clientQuery;
@@ -306,10 +309,9 @@ const ClientJournal = () => {
               <Box
                 as="aside"
                 aria-label="Séance ouverte"
+                ref={attachAside}
                 position="sticky"
-                top="24px"
-                maxH="calc(100dvh - 48px)"
-                overflowY="auto"
+                top={asideTop}
                 bg="bg.surface"
                 borderRadius="18px"
                 p="20px"

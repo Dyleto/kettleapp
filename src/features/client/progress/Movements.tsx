@@ -233,19 +233,23 @@ export const MovementSheet = ({
               >
                 {passageDate(passage.at)} · {passage.format}
               </Text>
-              <Text
-                flex={1}
-                minW={0}
-                textAlign="right"
-                fontWeight="700"
-                fontVariantNumeric="tabular-nums"
-              >
-                {formatPerformedSets(passage.sets) ?? loadLabel(passage.load)}
-              </Text>
-              {passage.completedId === movement.recordId &&
-                passage.load === movement.best && (
-                  <Chip tone="amber">Record</Chip>
-                )}
+              {/* « Record » sous la charge, en petit, et non à sa suite :
+                  il lui prenait la place, et la charge passait sur deux
+                  lignes (retour de terrain). */}
+              <VStack flex={1} minW={0} align="end" gap="4px">
+                <Text
+                  textAlign="right"
+                  fontWeight="700"
+                  fontVariantNumeric="tabular-nums"
+                  data-passage-value
+                >
+                  {formatPerformedSets(passage.sets) ?? loadLabel(passage.load)}
+                </Text>
+                {passage.completedId === movement.recordId &&
+                  passage.load === movement.best && (
+                    <Eyebrow tone="amber">Record</Eyebrow>
+                  )}
+              </VStack>
             </HStack>
           ))}
         </VStack>

@@ -175,5 +175,20 @@ export default {
         '→ « Continuer » retient sept paliers en 420 secondes',
       ],
     },
+    {
+      // Le défaut réparé : sans série, chaque palier passait pour fait.
+      name: 'une échelle vide ne se monte plus',
+      edits: [
+        {
+          file: 'src/features/client/guided/scene/LadderBlock.tsx',
+          from: '  const empty = sets.length === 0;',
+          to: '  const empty = false;',
+        },
+      ],
+      falls: [
+        'elle part du premier palier, aucun n’est fait d’avance',
+        '→ « Palier fait » la monte, et le dernier passe au bloc suivant',
+      ],
+    },
   ],
 };

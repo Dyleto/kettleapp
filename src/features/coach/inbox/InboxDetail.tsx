@@ -77,18 +77,31 @@ export const InboxDetail = ({
               <HStack
                 key={`${block.order}:${entry.order}`}
                 justify="space-between"
+                align="start"
+                gap="12px"
                 px="16px"
                 py="12px"
                 borderTopWidth="1px"
                 borderColor="line"
                 _first={{ borderTopWidth: 0 }}
               >
-                <Text fontWeight="600">
+                <Text fontWeight="600" flex={1} minW={0}>
                   {typeof entry.exercise?.name === 'string'
                     ? entry.exercise.name
                     : 'Exercice'}
                 </Text>
-                <Text color="fg.muted" fontSize="sm" textAlign="right">
+                {/* La valeur garde sa largeur jusqu'à la moitié de la
+                    ligne : face à « Mobilité dynamique haut du corps », elle
+                    cédait la sienne au nom, et « 10 kg » passait sur deux
+                    lignes (retour de terrain). */}
+                <Text
+                  color="fg.muted"
+                  fontSize="sm"
+                  textAlign="right"
+                  flexShrink={0}
+                  maxW="55%"
+                  data-done-value
+                >
                   {formatPerformed(entry.performed) ?? 'rien de noté'}
                 </Text>
               </HStack>
