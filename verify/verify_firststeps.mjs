@@ -123,16 +123,34 @@ const swipe = async (p, distance) => {
   await p.mouse.up();
   await settle(p);
 };
-/** L'accueil, une fois la question passée : la barre d'onglets est revenue. */
-const atHome = async (p) =>
-  (await question(p).count()) === 0 &&
-  (await p.getByRole('link', { name: "Aujourd'hui" }).count()) > 0;
+/**
+ * L'accueil, une fois la question passée : la barre d'onglets est revenue.
+ *
+ * Attendue, et non lue d'un coup : bridée, la barre arrivait après `settle`
+ * et l'assertion tombait sans défaut. Si la question reste, la barre ne
+ * vient jamais, et l'attente rend la main sur un échec.
+ */
+const atHome = async (p) => {
+  const tabs = p.getByRole('link', { name: "Aujourd'hui" });
+  await tabs
+    .first()
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
+  return (await question(p).count()) === 0 && (await tabs.count()) > 0;
+};
 
 const browser = await launch();
 
 {
   console.log('\n── la question');
   const { ctx, p, answers } = await unanswered(browser);
+  // Le prénom vient avec le programme, après la question : « ton coach » le
+  // temps qu'il arrive. On attend qu'il y soit ; s'il ne vient pas, la
+  // phrase lue dit « ton coach », et l'assertion tombe.
+  await question(p)
+    .filter({ hasText: 'Julie' })
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
   ok(
     'la question tient en une phrase, et nomme le coach',
     (await text(p.locator('h1'))) === 'Une question avant de commencer' &&
@@ -368,6 +386,10 @@ const browser = await launch();
     newcomer: true,
     coaches: [],
   });
+  // Attendue, comme ailleurs : bridée, elle arrivait après `settle`.
+  await question(p)
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
   ok(
     'sans coach, pas de cartes : la question vient seule',
     (await card(p).count()) === 0 && (await question(p).count()) === 1
@@ -382,6 +404,14 @@ const browser = await launch();
     path: '/client/account',
     answered: true,
   });
+  // Le titre vient avec le compte, après ses formes de chargement : lu tout
+  // de suite, il manquait sur la CI (« Mon compte » absent, sans carte).
+  // Une carte qui couvrirait l'écran l'empêcherait de venir, et l'attente
+  // rendrait la main sur un échec.
+  await p
+    .getByRole('heading', { name: 'Mon compte' })
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
   ok(
     'elles n’arrêtent pas « Mon compte »',
     (await card(p).count()) === 0 &&
