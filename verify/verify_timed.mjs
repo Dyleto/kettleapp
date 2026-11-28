@@ -173,6 +173,59 @@ const pauseOpen = (p) =>
       /tour 3 sur 10/.test(await where(p)),
     await timerLabel(p)
   );
+
+  // Tour par tour jusqu'au dernier, comme le retour de terrain : la flèche y
+  // disparaissait, et l'on restait bloqué.
+  const next = () =>
+    p.getByRole('button', { name: 'Tour suivant', exact: true });
+  // Jusqu'à ce que la flèche s'efface, et non un nombre de touches : le
+  // tour d'où l'on part est celui que les assertions d'avant ont laissé.
+  for (let tries = 0; tries < 12 && (await next().count()); tries++) {
+    await next()
+      .click({ timeout: 2000 })
+      .catch(() => {});
+    await settle(p);
+  }
+  const end = p.getByRole('button', { name: 'Bloc suivant', exact: true });
+  const last = await timerLabel(p);
+  ok(
+    'au dernier tour, la flèche devient « Bloc suivant »',
+    /^Tour 10 sur 10 — /.test(last ?? '') &&
+      (await end.count()) === 1 &&
+      (await next().count()) === 0,
+    last
+  );
+  await end.click({ timeout: 2000 }).catch(() => {});
+  await settle(p);
+  const after = await where(p);
+  ok(
+    '  → elle passe au bloc d’après, sans ouvrir la pause',
+    (await pauseOpen(p)) === 0 && !/tour 10 sur 10/.test(after),
+    after
+  );
+  await ctx.close();
+}
+
+{
+  console.log('\n── avant « Lancer », le dernier tour ne finit rien');
+  const ctx = await browser.newContext(MOBILE);
+  const p = await emom(ctx);
+  const next = () =>
+    p.getByRole('button', { name: 'Tour suivant', exact: true });
+  for (let tries = 0; tries < 12 && (await next().count()); tries++) {
+    await next()
+      .click({ timeout: 2000 })
+      .catch(() => {});
+    await settle(p);
+  }
+  ok(
+    'horloge à l’arrêt, le dernier tour ne propose pas de finir le bloc',
+    /^Tour 10 sur 10 — /.test((await timerLabel(p)) ?? '') &&
+      (await p
+        .getByRole('button', { name: /^(Bloc suivant|Terminer)$/ })
+        .count()) === 0,
+    await timerLabel(p)
+  );
   await ctx.close();
 }
 

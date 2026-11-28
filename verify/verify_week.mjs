@@ -27,8 +27,11 @@ const browser = await launch();
 // seconde compterait cette séance-là en plus.
 const { history } = await (await fetch(`${API}/api/client/history`)).json();
 
-/** Mène la séance 3 jusqu'au ressenti, et l'envoie. */
-const sendSess3 = async (p) => {
+/**
+ * Mène la séance 3 jusqu'au ressenti, et l'envoie — à la date `day`
+ * (`jj/mm/aaaa`) par « Ce n'était pas aujourd'hui ? » si elle est donnée.
+ */
+const sendSess3 = async (p, day) => {
   await start(p, 'sess3');
   for (let i = 0; i < 4; i++) {
     const done = p.getByRole('button', {
@@ -44,6 +47,16 @@ const sendSess3 = async (p) => {
   await p.getByRole('button', { name: 'Continuer', exact: true }).click();
   await settle(p);
   await p.getByRole('radio', { name: /Juste/ }).click();
+  if (day) {
+    await p.getByRole('button', { name: /Ce n.était pas aujourd/ }).click();
+    await settle(p);
+    const field = p.getByRole('textbox', {
+      name: 'Date de réalisation de la séance',
+    });
+    await field.fill(day).catch(() => {});
+    await field.press('Enter').catch(() => {});
+    await settle(p);
+  }
   await p.getByRole('button', { name: 'Envoyer à Julie' }).click();
   await settle(p);
 };
@@ -168,6 +181,36 @@ const today = (new Date().getDay() + 6) % 7;
     (w?.text.match(/[^\n]*affilée[^\n]*/) ?? ['(aucune)'])[0]
   );
   await settle(p);
+  await ctx.close();
+}
+
+{
+  console.log('\n── une séance datée de la semaine d’avant');
+  const ctx = await browser.newContext(MOBILE);
+  const p = await signIn(ctx);
+  // Sept jours plus tôt : toujours dans la semaine d'avant.
+  const then = new Date(Date.now() - 7 * 24 * 3600 * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  await sendSess3(
+    p,
+    `${pad(then.getDate())}/${pad(then.getMonth() + 1)}/${then.getFullYear()}`
+  );
+  const w = await week(p);
+  const label = new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(then);
+  ok(
+    'l’écran dit le jour où elle est notée, et ne compte pas « zéro »',
+    clean(w?.text ?? '').includes(`Séance notée au ${label}`) &&
+      /Elle compte dans la semaine où tu l’as faite\./.test(w?.text ?? '') &&
+      !/Zéro séance/.test(w?.text ?? ''),
+    clean(w?.text ?? '(pas d’écran)')
+      .split('\n')
+      .slice(0, 3)
+      .join(' | ')
+  );
   await ctx.close();
 }
 

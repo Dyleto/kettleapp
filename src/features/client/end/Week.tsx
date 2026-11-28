@@ -3,7 +3,12 @@ import { createPortal } from 'react-dom';
 import { Box, HStack, Text, VStack } from '@chakra-ui/react';
 import { LuFlame } from 'react-icons/lu';
 import { ActionButton, Bubble, Ring } from '@/kit';
-import { mondayIndex, startOfWeek, WEEKDAY_LETTERS } from '@/domain/week/dates';
+import {
+  formatDayLabel,
+  mondayIndex,
+  startOfWeek,
+  WEEKDAY_LETTERS,
+} from '@/domain/week/dates';
 import { WeekBubbles } from '@/features/client/home/WeekBubbles';
 import { rememberRing } from '@/features/client/home/ringMemory';
 import { countWord } from '@/domain/week/ring';
@@ -23,6 +28,8 @@ interface WeekProps {
   plannedDays: Set<number>;
   /** Le jour que la séance vient de faire : sa coche se dessine. */
   freshDay?: number;
+  /** Le jour de la séance, quand il tombe dans une autre semaine. */
+  elsewhere?: string;
   onFinish: () => void;
 }
 
@@ -46,6 +53,7 @@ export const Week = ({
   doneDays,
   plannedDays,
   freshDay,
+  elsewhere,
   onFinish,
 }: WeekProps) => {
   const coach = useCoachVoice();
@@ -60,12 +68,18 @@ export const Week = ({
   const monday = startOfWeek(now);
   const todayIndex = mondayIndex(now);
   const full = target > 0 && after >= target;
-  const title =
-    target === 0 || after > target
+  // Une séance datée d'une autre semaine ne fait pas avancer celle-ci :
+  // compter cette semaine-ci annonçait « Zéro séance sur trois » à qui
+  // venait d'en noter une (retour de terrain). L'écran dit où elle est
+  // comptée ; l'anneau garde la semaine en cours, qu'elle ne change pas.
+  const title = elsewhere
+    ? `Séance notée au ${formatDayLabel(elsewhere)}`
+    : target === 0 || after > target
       ? `${after} séance${after > 1 ? 's' : ''} cette semaine`
       : `${capitalized(countWord(after))} séance${after > 1 ? 's' : ''} sur ${countWord(target)}`;
-  const line =
-    target === 0
+  const line = elsewhere
+    ? 'Elle compte dans la semaine où tu l’as faite.'
+    : target === 0
       ? null
       : full
         ? 'Semaine pleine.'

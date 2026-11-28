@@ -160,8 +160,8 @@ export default {
       edits: [
         {
           file: 'src/features/client/guided/scene/TimedBlock.tsx',
-          from: '      label="Tour suivant"\n      shortcut="next"',
-          to: '      label="Tour suivant"\n      shortcut="previous"',
+          from: '        label="Tour suivant"\n        shortcut="next"',
+          to: '        label="Tour suivant"\n        shortcut="previous"',
         },
       ],
       falls: ['→ et la flèche du clavier aussi'],
@@ -215,8 +215,8 @@ export default {
       edits: [
         {
           file: 'src/features/client/guided/scene/TimedBlock.tsx',
-          from: '        clock.stop();\n        onFinish();',
-          to: '        clock.stop();',
+          from: '        clock.stop();\n        onFinish();\n        return;',
+          to: '        clock.stop();\n        return;',
         },
       ],
       falls: ['le dernier tour tombé, la séance passe au bloc suivant'],
@@ -234,6 +234,44 @@ export default {
         'un bloc qui attend propose de revenir',
         '→ et ramène au bloc d’avant',
       ],
+    },
+    {
+      name: 'au dernier tour, plus de « Bloc suivant »',
+      edits: [
+        {
+          file: 'src/features/client/guided/scene/TimedBlock.tsx',
+          from: '    {running && rounds !== null && round >= rounds && (',
+          to: '    {false && (',
+        },
+      ],
+      falls: [
+        'au dernier tour, la flèche devient « Bloc suivant »',
+        '→ elle passe au bloc d’après, sans ouvrir la pause',
+      ],
+    },
+    {
+      name: '« Bloc suivant » se propose avant « Lancer »',
+      edits: [
+        {
+          file: 'src/features/client/guided/scene/TimedBlock.tsx',
+          from: '    {running && rounds !== null && round >= rounds && (',
+          to: '    {rounds !== null && round >= rounds && (',
+        },
+      ],
+      falls: [
+        'horloge à l’arrêt, le dernier tour ne propose pas de finir le bloc',
+      ],
+    },
+    {
+      name: '« Bloc suivant » ne finit plus le bloc',
+      edits: [
+        {
+          file: 'src/features/client/guided/scene/TimedBlock.tsx',
+          from: '      onEnd={() => {\n        clock.stop();\n        onFinish();\n      }}',
+          to: '      onEnd={() => {}}',
+        },
+      ],
+      falls: ['→ elle passe au bloc d’après, sans ouvrir la pause'],
     },
   ],
 };

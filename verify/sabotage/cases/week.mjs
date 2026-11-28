@@ -91,5 +91,18 @@ export default {
       ],
       falls: ['« Terminer » revient à l’accueil'],
     },
+    {
+      name: 'une séance d’une autre semaine compte de nouveau celle-ci',
+      edits: [
+        {
+          file: 'src/features/client/end/sending.ts',
+          from: '    elsewhere: weekKey(when) !== weekKey(now) ? dayKey(when) : undefined,',
+          to: '    elsewhere: undefined,',
+        },
+      ],
+      falls: [
+        'l’écran dit le jour où elle est notée, et ne compte pas « zéro »',
+      ],
+    },
   ],
 };

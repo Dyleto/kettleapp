@@ -121,6 +121,22 @@ describe('la semaine après l’envoi', () => {
     expect(week.after).toBe(1);
   });
 
+  // L'écran le dit, au lieu d'annoncer « Zéro séance sur trois ».
+  it('une séance d’une autre semaine dit son jour', () => {
+    expect(weekAfter([monday], sessions, '2026-11-13', now).elsewhere).toBe(
+      '2026-11-13'
+    );
+  });
+
+  it('une séance de cette semaine n’est pas ailleurs, lundi compris', () => {
+    expect(weekAfter([monday], sessions, undefined, now).elsewhere).toBe(
+      undefined
+    );
+    expect(weekAfter([monday], sessions, '2026-11-16', now).elsewhere).toBe(
+      undefined
+    );
+  });
+
   // Le jour dont la coche se dessine sur le dernier écran.
   it('le jour gagné est celui de la séance, à sa date', () => {
     expect(weekAfter([monday], sessions, undefined, now).freshDay).toBe(2);

@@ -214,6 +214,13 @@ export const TimedBlock = ({
       rounds={plan.rounds}
       running={running}
       onShift={shift}
+      endLabel={nextBlock ? 'Bloc suivant' : 'Terminer'}
+      // Comme la fin naturelle du dernier tour : l'horloge s'arrête, et le
+      // bloc compte pour fait.
+      onEnd={() => {
+        clock.stop();
+        onFinish();
+      }}
     />
   );
 
@@ -515,6 +522,8 @@ const RoundTrack = ({
   rounds,
   running,
   onShift,
+  endLabel,
+  onEnd,
 }: {
   round: number;
   /** `null` : sans limite — ni points ni barre, il n'y a pas de fin à
@@ -522,59 +531,93 @@ const RoundTrack = ({
   rounds: number | null;
   running: boolean;
   onShift: (delta: number) => void;
+  /** « Bloc suivant », ou « Terminer » au dernier bloc. */
+  endLabel: string;
+  onEnd: () => void;
 }) => (
-  <HStack
-    justify="center"
-    gap={1}
-    data-round-track={
-      rounds === null ? 'open' : rounds <= MAX_DOTS ? 'dots' : 'bar'
-    }
-  >
-    <TrackArrow
-      label="Tour précédent"
-      shortcut="previous"
-      hidden={round <= 1}
-      onClick={() => onShift(-1)}
+  <VStack gap="6px" align="stretch">
+    <HStack
+      justify="center"
+      gap={1}
+      data-round-track={
+        rounds === null ? 'open' : rounds <= MAX_DOTS ? 'dots' : 'bar'
+      }
     >
-      <LuChevronLeft size={18} />
-    </TrackArrow>
-    {rounds === null ? (
-      <Box w="44px" />
-    ) : rounds <= MAX_DOTS ? (
-      <Dots
-        marks={Array.from({ length: rounds }, (_, i) =>
-          i < round - 1 ? 'done' : i === round - 1 && running ? 'now' : 'todo'
-        )}
-      />
-    ) : (
-      // Plus de douze tours : des points ne tiendraient pas, une barre dit
-      // la même chose.
-      <Box
-        flex={1}
-        maxW="240px"
-        h="6px"
-        borderRadius="3px"
-        bg="bg.surface"
-        overflow="hidden"
-        aria-hidden
+      <TrackArrow
+        label="Tour précédent"
+        shortcut="previous"
+        hidden={round <= 1}
+        onClick={() => onShift(-1)}
       >
-        <Box
-          h="100%"
-          w={`${((round - 1) / rounds) * 100}%`}
-          bg="session.rest"
-          borderRadius="3px"
+        <LuChevronLeft size={18} />
+      </TrackArrow>
+      {rounds === null ? (
+        <Box w="44px" />
+      ) : rounds <= MAX_DOTS ? (
+        <Dots
+          marks={Array.from({ length: rounds }, (_, i) =>
+            i < round - 1 ? 'done' : i === round - 1 && running ? 'now' : 'todo'
+          )}
         />
+      ) : (
+        // Plus de douze tours : des points ne tiendraient pas, une barre dit
+        // la même chose.
+        <Box
+          flex={1}
+          maxW="240px"
+          h="6px"
+          borderRadius="3px"
+          bg="bg.surface"
+          overflow="hidden"
+          aria-hidden
+        >
+          <Box
+            h="100%"
+            w={`${((round - 1) / rounds) * 100}%`}
+            bg="session.rest"
+            borderRadius="3px"
+          />
+        </Box>
+      )}
+      <TrackArrow
+        label="Tour suivant"
+        shortcut="next"
+        hidden={rounds !== null && round >= rounds}
+        onClick={() => onShift(1)}
+      >
+        <LuChevronRight size={18} />
+      </TrackArrow>
+    </HStack>
+    {/* Au dernier tour, la flèche disparaît, et l'on ne passait plus le
+        bloc qu'en ouvrant la pause : qui avançait tour par tour restait
+        bloqué au dernier (retour de terrain). « Bloc suivant » vient
+        dessous, sur sa ligne — à la place de la flèche, il poussait les
+        points hors de l'écran à 320 px. Horloge lancée seulement : finir
+        un bloc qu'on n'a pas commencé n'a pas de sens. Le balayage ne
+        finit toujours rien (voir `shift`), et aucun raccourci clavier non
+        plus, pour la même raison. */}
+    {running && rounds !== null && round >= rounds && (
+      <Box
+        as="button"
+        data-round-end
+        onClick={onEnd}
+        alignSelf="center"
+        minH="44px"
+        px="16px"
+        display="inline-flex"
+        alignItems="center"
+        gap="2px"
+        borderRadius="full"
+        bg="bg.surface"
+        fontSize="sm"
+        fontWeight="bold"
+        _hover={{ bg: 'bg.raised' }}
+      >
+        {endLabel}
+        <LuChevronRight size={16} aria-hidden />
       </Box>
     )}
-    <TrackArrow
-      label="Tour suivant"
-      shortcut="next"
-      hidden={rounds !== null && round >= rounds}
-      onClick={() => onShift(1)}
-    >
-      <LuChevronRight size={18} />
-    </TrackArrow>
-  </HStack>
+  </VStack>
 );
 
 const TrackArrow = ({

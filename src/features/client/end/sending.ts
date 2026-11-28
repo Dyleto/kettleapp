@@ -14,9 +14,11 @@ import {
   daysDone,
   doneInWeek,
   plannedDays,
+  weekKey,
   weekStreak,
   weekTarget,
 } from '@/domain/week/ring';
+import { dayKey } from '@/domain/week/dates';
 
 /**
  * Ce que la fin d'une séance envoie, et ce qu'elle en montre ensuite.
@@ -139,6 +141,11 @@ export interface WeekSummary {
   plannedDays: Set<number>;
   /** Le jour que cette séance fait passer à « fait », s'il y en a un. */
   freshDay?: number;
+  /**
+   * Le jour de la séance (`YYYY-MM-DD`), quand il tombe dans une autre
+   * semaine que celle qu'on montre : elle ne la fait pas avancer.
+   */
+  elsewhere?: string;
 }
 
 /**
@@ -171,5 +178,6 @@ export const weekAfter = (
     doneDays,
     plannedDays: plannedDays(sessions),
     freshDay: [...doneDays].find((day) => !doneBefore.has(day)),
+    elsewhere: weekKey(when) !== weekKey(now) ? dayKey(when) : undefined,
   };
 };
