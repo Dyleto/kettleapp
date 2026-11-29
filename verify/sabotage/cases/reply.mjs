@@ -184,7 +184,14 @@ export default {
           to: '  const wide = false;',
         },
       ],
-      falls: ['à partir de 1 280 px, elle s’ouvre dans le panneau de droite'],
+      falls: [
+        'à partir de 1 280 px, elle s’ouvre dans le panneau de droite',
+        // Sans panneau, rien à lire dedans : l'ordre, le pouls et les lignes
+        // de la maquette tombent avec lui (S3).
+        '→ dans l’ordre : le pouls, ce qui a été fait, la réponse, « Ajuster la séance »',
+        '→ le pouls dit où va la séance, à côté de ses points',
+        '→ ni « Son mot » ni l’échauffement : seulement ce qui a été noté',
+      ],
     },
     {
       name: '« Ajuster » mène à la liste des clients',
