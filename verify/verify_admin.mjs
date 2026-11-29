@@ -18,6 +18,7 @@ import {
   settle,
   clean,
   gone,
+  hold,
 } from './common.mjs';
 
 const WIDE = { viewport: { width: 1440, height: 900 } };
@@ -96,6 +97,8 @@ const open = async (browser, { context = WIDE, answer } = {}) => {
     const body = r.request().postDataJSON();
     sent.push(body);
     const custom = answer?.(body);
+    // Une coupure : la demande part, aucune réponse ne revient.
+    if (custom === 'cut') return r.abort('connectionreset');
     if (custom) return r.fulfill(custom);
     if (body.email === LEO.email && !body.promote)
       return r.fulfill({ json: { status: 'exists', account: LEO } });
@@ -378,7 +381,9 @@ const browser = await launch();
             status: 409,
             json: { status: 'fail', message: 'Ce compte est déjà coach' },
           }
-        : { status: 500, json: { status: 'error', message: 'Erreur' } },
+        : body.email === 'sami@example.com'
+          ? 'cut'
+          : { status: 500, json: { status: 'error', message: 'Erreur' } },
   });
   const dialog = await fillDialog(p, { email: 'julie@example.com' });
   await dialog
@@ -414,6 +419,27 @@ const browser = await launch();
         .inputValue()
         .catch(() => '')) === 'nora@example.com',
     `${cleared} · ${sent.length} envois`
+  );
+
+  // Une réponse perdue : le serveur a peut-être ouvert le compte. Les
+  // écritures se retentent sur une coupure (`retryWrite`), celle-ci non —
+  // renvoyée, elle répondrait « déjà coach » à qui vient de l'ouvrir. Un
+  // 409 ou un 500 ne se retentent plus nulle part : seule une coupure
+  // éprouve ce `retry: 0` (S3).
+  await dialog
+    .getByRole('textbox', { name: 'Adresse e-mail' })
+    .fill('sami@example.com')
+    .catch(() => {});
+  await dialog
+    .getByRole('button', { name: 'Créer le compte' })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await hold(p, 4000, 'le temps que d’éventuelles reprises partent');
+  const cut = sent.filter((b) => b.email === 'sami@example.com').length;
+  ok(
+    '→ une coupure non plus ne fait pas repartir l’ouverture',
+    cut === 1 && (await dialog.getByRole('alert').count()) === 1,
+    `${cut} envoi(s)`
   );
   await ctx.close();
 }

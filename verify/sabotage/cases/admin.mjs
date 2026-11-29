@@ -233,8 +233,10 @@ export default {
     {
       name: 'l’ouverture se rejoue après une panne',
       edits: [{ file: HOOK, from: '    retry: 0,\n', to: '' }],
-      // Le refus aussi se rejoue : il arrive trois secondes trop tard.
-      falls: [CONFLICT, FAILED],
+      // Depuis `retryWrite`, un 409 ou un 500 ne se retentent plus nulle
+      // part : le cas ne faisait plus rien tomber. Seule une coupure se
+      // retente encore, et c'est elle que `retry: 0` refuse (S3).
+      falls: ['→ une coupure non plus ne fait pas repartir l’ouverture'],
     },
     {
       name: 'le message d’échec reste quand l’adresse change',
