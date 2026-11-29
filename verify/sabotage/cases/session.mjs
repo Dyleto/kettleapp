@@ -142,9 +142,9 @@ export default {
         '→ même sur la séance ouverte, que rien ne remonte',
         '→ « Ajouter un mot d’avant séance » ouvre le champ, prêt à la frappe',
         '→ « Renommer » ouvre le titre ; Échap rend le nom d’avant',
-        'la feuille propose le nom de la séance, sélectionné, prêt à la frappe',
-        '→ « Enregistrer le modèle » le crée, avec cette seule séance',
-        '→ et l’annonce, avec de quoi y aller',
+        // La feuille du nom de modèle n'en est plus : depuis « Copier vers un
+        // modèle… », le menu ouvre la liste des modèles, et c'est elle qui
+        // ouvre la feuille, le menu refermé depuis longtemps (S3).
       ],
     },
     {
