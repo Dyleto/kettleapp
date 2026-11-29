@@ -286,7 +286,13 @@ export default {
           to: '',
         },
       ],
-      falls: ['→ et dit que le programme de Sarah ne bouge pas'],
+      falls: [
+        '→ et dit que le programme de Sarah ne bouge pas',
+        // Le nom proposé pour le programme entier vient du même prénom
+        // (« Programme de Sarah »), depuis qu'il s'enregistre au pied du
+        // rail (S3).
+        'la feuille propose « Programme de Sarah », et dit qu’elle copie tout',
+      ],
     },
     {
       name: 'le modèle emporte tout le programme',
