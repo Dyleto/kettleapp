@@ -19,6 +19,9 @@ export default {
         'le jour d’aujourd’hui est coché, les jours conseillés marqués',
         'trois séances sur trois : « Semaine pleine. »',
         '→ et la suite compte cette semaine avec les trois d’avant',
+        // Ajoutée avec « Séance notée au … » (P0), elle lit le même écran
+        // (S3).
+        'l’écran dit le jour où elle est notée, et ne compte pas « zéro »',
       ],
     },
     {
