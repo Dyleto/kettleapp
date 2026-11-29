@@ -106,6 +106,11 @@ const browser = await launch();
 
   await removeExercise(p, 'Corde à sauter');
   await removeExercise(p, 'Mountain Climbers');
+  // Lue après l'enregistrement de la seconde, et non aussitôt : un message
+  // d'enregistrement qui chasserait la bannière n'arrive qu'avec lui. Lue
+  // trop tôt, l'assertion ne le voyait que sur une machine rapide — sous la
+  // charge de la passe complète, elle restait verte (S3).
+  await autosaved(p);
   const shown = await titles(p);
   ok(
     'deux suppressions de suite : une seule bannière, celle de la dernière',
