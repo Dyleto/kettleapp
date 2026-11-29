@@ -14,6 +14,8 @@ const SESSION_END = '→ la séance fermée, la version s’installe';
 // Ajoutée avec la fin qui se déclare (revue de develop) : même mécanisme que
 // la séance fermée, et mêmes chutes (S3).
 const FEELING_END = '→ la fin quittée, la version s’installe';
+const FEELING =
+  'le ressenti en cours n’est ni rechargé ni interrompu, l’effort choisi reste';
 
 export default {
   suite: 'verify_update.mjs',
@@ -52,7 +54,9 @@ export default {
     {
       name: 'la politique ignore la séance en cours',
       edits: [{ file: POLICY, from: "  if (busy) return 'wait';\n", to: '' }],
-      falls: [SESSION],
+      // Le ressenti se déclare occupé comme la séance (revue de develop) :
+      // la même règle le garde (S3).
+      falls: [SESSION, FEELING],
     },
     {
       name: 'la politique recharge par-dessus une frappe',
