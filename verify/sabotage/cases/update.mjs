@@ -11,6 +11,9 @@ const NOW = '→ « Maintenant » enregistre la frappe, puis recharge';
 const SESSION =
   'une séance en cours n’est ni rechargée ni interrompue par un bandeau';
 const SESSION_END = '→ la séance fermée, la version s’installe';
+// Ajoutée avec la fin qui se déclare (revue de develop) : même mécanisme que
+// la séance fermée, et mêmes chutes (S3).
+const FEELING_END = '→ la fin quittée, la version s’installe';
 
 export default {
   suite: 'verify_update.mjs',
@@ -31,7 +34,7 @@ export default {
       // venait d'aboutir.
       name: 'le bandeau n’écoute plus le registre',
       edits: [{ file: HOOK, from: '  useUnsavedWorkChanges();\n', to: '' }],
-      falls: [NOW, SESSION_END],
+      falls: [NOW, SESSION_END, FEELING_END],
     },
     {
       // L'autre défaut réparé : une version rechargeait la page en pleine
