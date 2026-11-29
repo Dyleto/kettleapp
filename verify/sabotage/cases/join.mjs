@@ -73,7 +73,8 @@ export default {
           to: '            {false && (',
         },
       ],
-      falls: [FAIL],
+      // Le refus de l'API se lit dans le même message (S3).
+      falls: [FAIL, REFUSED],
     },
     {
       name: '« Utiliser un autre compte » garde la session',
