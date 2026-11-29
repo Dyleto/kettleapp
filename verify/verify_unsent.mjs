@@ -341,5 +341,87 @@ const toFeeling = async (p) => {
   await ctx.close();
 }
 
+/** Un ressenti en attente, posé sur le téléphone comme l'écran le pose. */
+const plant = (p, sessionId) =>
+  p.evaluate(
+    ([k, rec]) => localStorage.setItem(k, JSON.stringify(rec)),
+    [
+      `kettle-seance-${sessionId}`,
+      {
+        version: 2,
+        step: 0,
+        performed: {},
+        done: [],
+        rounds: {},
+        finishedAt: Date.now() - 60_000,
+        updatedAt: Date.now(),
+        pending: {
+          feedback: { effort: 3 },
+          clientNotes: '',
+          completedAt: new Date().toISOString(),
+        },
+      },
+    ]
+  );
+
+{
+  // Le réseau est là, le serveur répond 503 : « Toujours pas de réseau »
+  // faisait chercher le Wi-Fi à qui l'avait.
+  console.log('\n── le serveur en panne n’est pas le réseau');
+  const ctx = await browser.newContext(MOBILE);
+  await ctx.route(/\/api\/client\/sessions\/[^/]+\/complete$/, (r) =>
+    r.fulfill({ status: 503, json: { message: 'Service indisponible' } })
+  );
+  const p = await signIn(ctx);
+  await plant(p, 'sess2');
+  await p.goto(`${BASE}/client`, { waitUntil: 'domcontentloaded' });
+  await settle(p);
+  await button(p, 'Envoyer maintenant')
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await settle(p);
+  const said = await page(p);
+  ok(
+    '« Envoyer maintenant » sur un serveur en panne le dit, sans accuser le réseau',
+    /Le serveur ne répond pas/.test(said) &&
+      !/Toujours pas de réseau/.test(said) &&
+      (await record(p))?.pending !== undefined,
+    said.replace(/\n+/g, ' | ').slice(-200)
+  );
+  await ctx.close();
+}
+
+{
+  // Le coach a retiré la séance pendant que son bilan attendait le réseau :
+  // la tournée ne parcourait que le programme, et le bilan restait sur le
+  // téléphone pour toujours, sans que personne le sache.
+  console.log('\n── un bilan dont la séance a été retirée');
+  const ctx = await browser.newContext(MOBILE);
+  await ctx.route(/\/api\/client\/sessions\/retiree\/complete$/, (r) =>
+    r.fulfill({ status: 404, json: { message: 'Séance introuvable' } })
+  );
+  const p = await signIn(ctx);
+  await plant(p, 'retiree');
+  await p.goto(`${BASE}/client`, { waitUntil: 'domcontentloaded' });
+  await settle(p);
+  await p
+    .getByText(/retirée de ton programme/)
+    .first()
+    .waitFor({ timeout: 4000 })
+    .catch(() => {});
+  const said = await page(p);
+  const left = await p.evaluate(() =>
+    localStorage.getItem('kettle-seance-retiree')
+  );
+  ok(
+    'il part au retour, et refusé, il le dit et s’efface',
+    /Ton bilan n’est pas parti/.test(said) &&
+      /retirée de ton programme/.test(said) &&
+      left === null,
+    `${left === null ? 'effacé' : 'resté'} · ${said.replace(/\n+/g, ' | ').slice(-200)}`
+  );
+  await ctx.close();
+}
+
 await browser.close();
 process.exit(failureCount() ? 1 : 0);

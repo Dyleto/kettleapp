@@ -269,5 +269,81 @@ const browser = await launch();
   await ctx.close();
 }
 
+{
+  console.log('\n── un résultat en tours, sur la carte et dans le panneau');
+  // Le faux serveur n'a aucune séance à tours rendus : sans celle-ci, aucun
+  // écran ne montrait jamais « AMRAP 5 tours », et la revue de la maquette
+  // l'a cru absent alors que la pastille existait.
+  const rounds = {
+    client: who('c-nina', 'Nina', 'Roux'),
+    completed: done('nina', {
+      feedback: { effort: 3 },
+      blocks: [
+        {
+          type: 'amrap',
+          order: 1,
+          durationMinutes: 12,
+          performedRounds: 5,
+          exercises: [
+            {
+              exercise: { _id: 'ex-swing', name: 'Kettlebell Swing' },
+              order: 1,
+              reps: 15,
+            },
+          ],
+        },
+      ],
+    }),
+  };
+  const serve = (ctx) =>
+    ctx.route(INBOX, (r) =>
+      r.fulfill({
+        json:
+          new URL(r.request().url()).searchParams.get('state') === 'read'
+            ? { total: 0, items: [] }
+            : { total: 1, items: [rounds] },
+      })
+    );
+
+  const ctx = await browser.newContext(MOBILE);
+  await serve(ctx);
+  const p = await signIn(ctx);
+  await p.goto(`${BASE}/coach`, { waitUntil: 'domcontentloaded' });
+  await settle(p);
+  const card = cardOf(await lines(p), 'Nina Roux');
+  ok(
+    'la carte dit le résultat en tours : « AMRAP 5 tours »',
+    !!card?.chips.includes('AMRAP 5 tours'),
+    JSON.stringify(card?.chips ?? null)
+  );
+  await ctx.close();
+
+  const wide = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  await serve(wide);
+  const q = await signIn(wide);
+  await q.goto(`${BASE}/coach`, { waitUntil: 'domcontentloaded' });
+  await settle(q);
+  await q
+    .getByRole('button', { name: /^Ouvrir la séance de Nina/ })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await settle(q);
+  const line = clean(
+    await q
+      .locator('aside[aria-label="La séance ouverte"] [data-done-line]')
+      .first()
+      .innerText()
+      .catch(() => '')
+  );
+  ok(
+    '  → et le panneau le pose en face du bloc',
+    /AMRAP/.test(line) && /5 tours/.test(line),
+    line.replace(/\n+/g, ' | ')
+  );
+  await wide.close();
+}
+
 await browser.close();
 process.exit(failureCount() ? 1 : 0);

@@ -159,7 +159,13 @@ const Today = () => {
   const header = (
     <HStack gap={3}>
       <VisuallyHidden as="h1">Aujourd&rsquo;hui</VisuallyHidden>
-      <Mascot mood="hello" size={38} />
+      {/* Sur téléphone, la barre du haut porte déjà le personnage, juste
+          au-dessus : deux à quelques pixels l'un de l'autre, c'était un
+          doublon (retour de terrain). Il reste ici sur grand écran, où la
+          barre n'est pas. */}
+      <Box hideBelow="md" flexShrink={0} lineHeight={0}>
+        <Mascot mood="hello" size={38} />
+      </Box>
       <Text fontSize="26px" fontWeight="800" lineHeight="1.1">
         {greeting}
       </Text>

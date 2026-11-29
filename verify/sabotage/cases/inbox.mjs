@@ -151,5 +151,27 @@ export default {
       ],
       falls: ['« Déjà lues » se charge à la demande, et montre ce qui est lu'],
     },
+    {
+      name: 'la carte tait de nouveau le résultat en tours',
+      edits: [
+        {
+          file: 'src/domain/inbox/feed.ts',
+          from: "    if (score) all.push({ text: score, tone: 'score' });",
+          to: '',
+        },
+      ],
+      falls: ['la carte dit le résultat en tours : « AMRAP 5 tours »'],
+    },
+    {
+      name: 'le panneau perd la ligne du bloc qui se compte',
+      edits: [
+        {
+          file: 'src/domain/history/journalDetail.ts',
+          from: '      if (!result) return exercises;',
+          to: '      if (result || !result) return exercises;',
+        },
+      ],
+      falls: ['→ et le panneau le pose en face du bloc'],
+    },
   ],
 };

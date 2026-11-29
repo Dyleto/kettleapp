@@ -655,6 +655,21 @@ const classic = sess2.blocks.find((b) => b.type === 'classic');
     !!brand && brand.visible && brand.mascot && brand.text === 'KETTLE',
     JSON.stringify(brand)
   );
+  // Celui de l'accueil, à côté de « Salut », doublait celui de la barre,
+  // quelques pixels plus haut.
+  const mascots = (page) =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll('[data-mascot]')].filter(
+          (el) => el.getClientRects().length > 0
+        ).length
+    );
+  const onPhone = await mascots(p);
+  ok(
+    '  → un seul personnage à l’écran : celui de la barre',
+    onPhone === 1,
+    `${onPhone} personnage(s)`
+  );
   // Le navigateur prend la première icône qu'il sait lire : le SVG, s'il est
   // annoncé, et c'est lui qui porte le personnage.
   const icon = await p.evaluate(
@@ -669,6 +684,35 @@ const classic = sess2.blocks.find((b) => b.type === 'classic');
     icon ?? '(pas d’icône SVG annoncée)'
   );
   await ctx.close();
+
+  // Sur grand écran, la barre n'est pas là : le personnage salue à côté de
+  // « Salut ».
+  const wide = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+  });
+  const w = await signIn(wide);
+  await w.goto(`${BASE}/client`, { waitUntil: 'domcontentloaded' });
+  await settle(w);
+  await w
+    .getByText(/^Salut/)
+    .first()
+    .waitFor({ timeout: 4000 })
+    .catch(() => {});
+  const greeting = await w.evaluate(() => {
+    const hello = [...document.querySelectorAll('main [data-mascot]')].filter(
+      (el) => el.getClientRects().length > 0
+    );
+    return {
+      inMain: hello.length,
+      beside: hello[0]?.parentElement?.parentElement?.innerText.trim() ?? '',
+    };
+  });
+  ok(
+    'sur grand écran, le personnage salue à côté de « Salut »',
+    greeting.inMain === 1 && /Salut/.test(greeting.beside),
+    JSON.stringify(greeting)
+  );
+  await wide.close();
 }
 
 await browser.close();

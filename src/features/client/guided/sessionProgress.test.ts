@@ -25,6 +25,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   countRecorded,
   forgetProgress,
+  pendingSessionIds,
   readProgress,
   writeProgress,
 } from './sessionProgress';
@@ -50,8 +51,11 @@ const makeStorage = () => {
       setItem: (k: string, v: string) => (check(), void store.set(k, v)),
       removeItem: (k: string) => (check(), void store.delete(k)),
       clear: () => (check(), store.clear()),
-      key: () => null,
-      length: 0,
+      key: (i: number) => (check(), [...store.keys()][i] ?? null),
+      get length() {
+        check();
+        return store.size;
+      },
     } as unknown as Storage,
     read: (k: string) => store.get(k) ?? null,
     put: (k: string, v: string) => store.set(k, v),
@@ -397,6 +401,29 @@ describe('ce qu’on redresse plutôt que de refuser', () => {
   it('un enregistrement d’avant l’échelle bornée en a une forme vide', () => {
     storage.put(KEY, withFields({ ladder: 'rien' }));
     expect(readProgress('sess1')?.ladder).toEqual({});
+  });
+});
+
+// La tournée d'envoi ne parcourait que le programme : un bilan dont la
+// séance avait été retirée restait sur le téléphone pour toujours.
+describe('les ressentis en attente sur ce téléphone', () => {
+  const pending = {
+    feedback: { effort: 3 },
+    clientNotes: '',
+    completedAt: '2026-09-01T09:40:00.000Z',
+  };
+
+  it('ne relève que les enregistrements qui en portent un', () => {
+    writeProgress('sess1', { pending });
+    writeProgress('sess2', { finishedAt: 1 });
+    storage.put('kettle-son', 'true');
+    expect(pendingSessionIds()).toEqual(['sess1']);
+  });
+
+  it('stockage refusé : aucun, sans lever', () => {
+    writeProgress('sess1', { pending });
+    storage.state.throws = true;
+    expect(pendingSessionIds()).toEqual([]);
   });
 });
 

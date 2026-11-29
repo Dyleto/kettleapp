@@ -145,8 +145,8 @@ export default {
       edits: [
         {
           file: 'src/features/client/end/pending.ts',
-          from: '    if (!navigator.onLine) return [];',
-          to: '    if (false) return [];',
+          from: '    if (!navigator.onLine)\n      return { outcomes: [],',
+          to: '    if (false)\n      return { outcomes: [],',
         },
       ],
       falls: ['→ « Envoyer maintenant » sans réseau le dit, et garde tout'],
@@ -192,6 +192,41 @@ export default {
         'la réponse perdue met le ressenti en attente, avec la clé de l’envoi',
         '→ le renvoi porte la même clé, et la séance ne compte qu’une fois',
       ],
+    },
+    {
+      name: 'un serveur en panne se dit de nouveau « pas de réseau »',
+      edits: [
+        {
+          file: 'src/features/client/end/pending.ts',
+          from: "          stopped: isNetworkCut(error) ? 'network' : 'server',",
+          to: "          stopped: 'network',",
+        },
+      ],
+      falls: [
+        '« Envoyer maintenant » sur un serveur en panne le dit, sans accuser le réseau',
+      ],
+    },
+    {
+      name: 'la tournée ne voit plus que le programme',
+      edits: [
+        {
+          file: 'src/features/client/end/pending.ts',
+          from: '    ...pendingSessionIds().filter((id) => !known.has(id)),\n',
+          to: '',
+        },
+      ],
+      falls: ['il part au retour, et refusé, il le dit et s’efface'],
+    },
+    {
+      name: 'un bilan refusé dont la séance a été retirée reste sur le téléphone',
+      edits: [
+        {
+          file: 'src/features/client/end/pending.ts',
+          from: '      else forgetProgress(sessionId);\n',
+          to: '',
+        },
+      ],
+      falls: ['il part au retour, et refusé, il le dit et s’efface'],
     },
   ],
 };

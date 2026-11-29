@@ -253,6 +253,7 @@ const Inbox = () => {
       item={opened}
       coachId={coachId}
       onAdjust={() => adjust(opened)}
+      besideCard={wide}
     />
   );
 

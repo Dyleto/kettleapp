@@ -83,33 +83,20 @@ export default {
       falls: ['un record garde sa charge sur une ligne, « Record » dessous'],
     },
     {
-      name: 'dans « À lire », la valeur cède de nouveau sa largeur au nom',
+      // « À lire » et les ressentis écrivent leurs lignes par la même pièce
+      // (`DoneLineList`) : la casser une fois fait tomber les deux écrans.
+      name: 'dans « À lire » et les ressentis, le nom ne prend plus la place libre',
       edits: [
         {
-          file: 'src/features/coach/inbox/InboxDetail.tsx',
-          from: '                <Text fontWeight="600" flex={1} minW={0}>',
-          to: '                <Text fontWeight="600">',
-        },
-        {
-          file: 'src/features/coach/inbox/InboxDetail.tsx',
-          from: '                  textAlign="right"\n                  flexShrink={0}\n                  maxW="55%"\n',
-          to: '                  textAlign="right"\n',
-        },
-      ],
-      falls: [
-        '« 10 kg » tient sur une ligne face à « Mobilité dynamique haut du corps »',
-      ],
-    },
-    {
-      name: 'dans les ressentis, le nom ne prend plus la place libre',
-      edits: [
-        {
-          file: 'src/features/coach/journal/JournalDetail.tsx',
+          file: 'src/features/coach/journal/DoneLineList.tsx',
           from: '<VStack align="start" gap="2px" minW={0} flex={1}>',
           to: '<VStack align="start" gap="2px" minW={0}>',
         },
       ],
-      falls: ['→ face à un long nom, sa valeur tient sur une ligne'],
+      falls: [
+        '« 10 kg » tient sur une ligne face à « Mobilité dynamique haut du corps »',
+        '→ face à un long nom, sa valeur tient sur une ligne',
+      ],
     },
     {
       name: 'dans Progrès, le nom ne prend plus la place libre',
@@ -210,7 +197,32 @@ export default {
           to: '',
         },
       ],
-      falls: ['sur téléphone, le personnage précède « KETTLE »'],
+      falls: [
+        'sur téléphone, le personnage précède « KETTLE »',
+        '→ un seul personnage à l’écran : celui de la barre',
+      ],
+    },
+    {
+      name: 'l’accueil du téléphone double de nouveau le personnage',
+      edits: [
+        {
+          file: 'src/features/client/home/Today.tsx',
+          from: '      <Box hideBelow="md" flexShrink={0} lineHeight={0}>',
+          to: '      <Box flexShrink={0} lineHeight={0}>',
+        },
+      ],
+      falls: ['→ un seul personnage à l’écran : celui de la barre'],
+    },
+    {
+      name: 'le personnage de l’accueil disparaît partout',
+      edits: [
+        {
+          file: 'src/features/client/home/Today.tsx',
+          from: '      <Box hideBelow="md" flexShrink={0} lineHeight={0}>',
+          to: '      <Box display="none" flexShrink={0} lineHeight={0}>',
+        },
+      ],
+      falls: ['sur grand écran, le personnage salue à côté de « Salut »'],
     },
     {
       name: 'l’onglet perd son icône SVG',

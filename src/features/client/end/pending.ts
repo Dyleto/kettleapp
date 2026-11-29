@@ -8,6 +8,7 @@ import {
 import type { CoachVoice } from '@/features/client/common/coach';
 import {
   forgetProgress,
+  pendingSessionIds,
   readProgress,
   writeProgress,
   type PendingFeeling,
@@ -15,7 +16,7 @@ import {
 import { sessionName } from '@/domain/session/name';
 import { queryKeys } from '@/shared/config/queryKeys';
 import { toaster } from '@/shared/components/ui/toasterInstance';
-import { isFinalRefusal } from '@/shared/utils/queryState';
+import { isFinalRefusal, isNetworkCut } from '@/shared/utils/queryState';
 import { completionPayload } from './sending';
 
 /**
@@ -38,26 +39,57 @@ import { completionPayload } from './sending';
  */
 
 /**
- * Les envois en cours, par séance.
+ * Les envois en cours, par séance, avec ce qu'ils portent.
  *
  * Deux chemins envoient le même bilan : l'écran du ressenti, et le retour du
  * réseau. S'ils se croisent — on touche « Envoyer maintenant » à l'instant
  * où le réseau revient — ils partagent la même requête. Une séance comptée
  * deux fois fausserait la semaine.
  */
-const inFlight = new Map<string, Promise<CompletedSession>>();
+const inFlight = new Map<
+  string,
+  { body: string; request: Promise<CompletedSession> }
+>();
 
-/** Envoie le bilan d'une séance, une seule fois à la fois. */
+/**
+ * Envoie le bilan d'une séance, une seule fois à la fois.
+ *
+ * Le partage ne vaut que pour le même bilan. Il se faisait sur la seule
+ * séance : redire « Trop dure » pendant que partait le « Juste » gardé
+ * hors connexion rendait la requête du « Juste », et la réponse la plus
+ * récente se perdait sans un mot (revue de develop). Une autre réponse
+ * attend la première : arrivée, celle-ci est un bilan, et la seconde en
+ * devient la correction — renvoyée comme bilan, sous la même clé d'envoi,
+ * le serveur rendrait le premier ; refusée ou coupée, la seconde part comme
+ * bilan.
+ */
 export const sendCompletion = (
   sessionId: string,
   payload: CompleteSessionPayload
 ): Promise<CompletedSession> => {
+  const body = JSON.stringify(payload);
   const running = inFlight.get(sessionId);
-  if (running) return running;
-  const request = clientService
-    .completeSession(sessionId, payload)
-    .finally(() => inFlight.delete(sessionId));
-  inFlight.set(sessionId, request);
+  if (running?.body === body) return running.request;
+  const send = () => clientService.completeSession(sessionId, payload);
+  const request = (
+    running
+      ? running.request.then(
+          (first) =>
+            clientService.updateCompletedSession(first._id, {
+              feedback: payload.feedback,
+              clientNotes: payload.clientNotes,
+              completedAt: payload.completedAt,
+              performed: payload.performed,
+              roundsDone: payload.roundsDone,
+            }),
+          send
+        )
+      : send()
+  ).finally(() => {
+    if (inFlight.get(sessionId)?.request === request)
+      inFlight.delete(sessionId);
+  });
+  inFlight.set(sessionId, { body, request });
   return request;
 };
 
@@ -82,9 +114,21 @@ export const queueFeeling = (
 
 /** Ce qu'un envoi en attente a donné. */
 export interface FlushOutcome {
-  session: Session;
+  sessionId: string;
+  /** Absente quand la séance n'est plus au programme. */
+  session?: Session;
   /** Parti ; sinon, refusé par le serveur. */
   sent: boolean;
+}
+
+/**
+ * Une tournée d'envois : ce qui est parti ou a été refusé, et ce qui l'a
+ * arrêtée. « Toujours pas de réseau » se disait aussi quand le serveur
+ * répondait 500 : le réseau était là, et c'est lui qu'on accusait.
+ */
+export interface FlushResult {
+  outcomes: FlushOutcome[];
+  stopped?: 'network' | 'server';
 }
 
 /**
@@ -96,30 +140,46 @@ export interface FlushOutcome {
  * « à valider », et on peut le redire. Une coupure, ou un serveur en panne,
  * laisse tout en place et arrête la tournée : les suivantes n'auraient pas
  * plus de chance.
+ *
+ * Après le programme, ce qui n'y est plus : une séance retirée par le coach
+ * pendant que son bilan attendait. Le serveur la refuse, et rien ne la
+ * rendra « à valider » de nouveau : son enregistrement s'efface, et le
+ * client le lit, plutôt que de le garder pour rien sur son téléphone.
  */
 export const flushPending = async (
   sessions: readonly Session[]
-): Promise<FlushOutcome[]> => {
+): Promise<FlushResult> => {
+  const known = new Map(sessions.map((s) => [s._id, s]));
+  const ids = [
+    ...sessions.map((s) => s._id),
+    ...pendingSessionIds().filter((id) => !known.has(id)),
+  ];
   const outcomes: FlushOutcome[] = [];
-  for (const session of sessions) {
-    const saved = readProgress(session._id);
+  for (const sessionId of ids) {
+    const saved = readProgress(sessionId);
     if (!saved?.pending) continue;
+    const session = known.get(sessionId);
     try {
       await sendCompletion(
-        session._id,
+        sessionId,
         completionPayload(saved, saved.pending, saved.performed)
       );
-      forgetProgress(session._id);
-      outcomes.push({ session, sent: true });
+      forgetProgress(sessionId);
+      outcomes.push({ sessionId, session, sent: true });
     } catch (error) {
       // Un refus du moment — 401, 408, 429 — garde tout, comme une coupure :
       // voir `isFinalRefusal`.
-      if (!isFinalRefusal(error)) break;
-      writeProgress(session._id, { pending: undefined });
-      outcomes.push({ session, sent: false });
+      if (!isFinalRefusal(error))
+        return {
+          outcomes,
+          stopped: isNetworkCut(error) ? 'network' : 'server',
+        };
+      if (session) writeProgress(sessionId, { pending: undefined });
+      else forgetProgress(sessionId);
+      outcomes.push({ sessionId, session, sent: false });
     }
   }
-  return outcomes;
+  return { outcomes };
 };
 
 /**
@@ -140,28 +200,33 @@ export const usePendingSends = (
   const flush = useCallback(async () => {
     // Le navigateur se sait hors connexion : une requête n'apprendrait
     // rien de plus, et chaque tentative coûte une coupure de plus à lire.
-    if (!navigator.onLine) return [];
-    const outcomes = await flushPending(sessions);
-    if (outcomes.length === 0) return outcomes;
+    if (!navigator.onLine)
+      return { outcomes: [], stopped: 'network' } as FlushResult;
+    const result = await flushPending(sessions);
+    if (result.outcomes.length === 0) return result;
     void queryClient.invalidateQueries({
       queryKey: queryKeys.client.history.all(),
     });
-    outcomes.forEach(({ session, sent }) =>
+    result.outcomes.forEach(({ session, sent }) =>
       toaster.create(
         sent
           ? {
               title: 'Séance envoyée',
-              description: `${coach.opening} a reçu ton bilan de « ${sessionName(session)} ».`,
+              description: session
+                ? `${coach.opening} a reçu ton bilan de « ${sessionName(session)} ».`
+                : `${coach.opening} a reçu ton bilan.`,
               type: 'success',
             }
           : {
               title: 'Ton bilan n’est pas parti',
-              description: `« ${sessionName(session)} » reste sur ce téléphone : redis comment c’était depuis l’accueil.`,
+              description: session
+                ? `« ${sessionName(session)} » reste sur ce téléphone : redis comment c’était depuis l’accueil.`
+                : 'Sa séance a été retirée de ton programme entre-temps : il n’a plus où aller.',
               type: 'error',
             }
       )
     );
-    return outcomes;
+    return result;
   }, [sessions, coach, queryClient]);
 
   useEffect(() => {
@@ -174,14 +239,25 @@ export const usePendingSends = (
 
   // Un geste demande une réponse : toucher « Envoyer maintenant » toujours
   // sans réseau ne laissait rien paraître, et l'on retouchait.
+  // Le serveur qui répond mal n'est pas le réseau : le dire « absent »
+  // faisait chercher le Wi-Fi à qui l'avait.
   return useCallback(async () => {
-    const outcomes = await flush();
-    if (outcomes.length === 0)
-      toaster.create({
-        title: 'Toujours pas de réseau',
-        description:
-          'Ton ressenti est gardé : il partira seul dès qu’il revient.',
-        type: 'info',
-      });
+    const { outcomes, stopped } = await flush();
+    if (outcomes.length > 0 || !stopped) return;
+    toaster.create(
+      stopped === 'network'
+        ? {
+            title: 'Toujours pas de réseau',
+            description:
+              'Ton ressenti est gardé : il partira seul dès qu’il revient.',
+            type: 'info',
+          }
+        : {
+            title: 'Le serveur ne répond pas',
+            description:
+              'Ton ressenti est gardé sur ce téléphone : réessaie dans un moment.',
+            type: 'error',
+          }
+    );
   }, [flush]);
 };

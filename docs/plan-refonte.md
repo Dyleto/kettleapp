@@ -970,14 +970,16 @@ La seconde planche (28 novembre, sur develop) en ajoute trois :
   suite comme dans la maquette : à la suite, il poussait la charge sur
   deux lignes. Une demande du terrain (24 novembre), pas un écart à
   réduire.
-- **Le panneau de « À lire » sur grand écran** met la réponse avant « Ce
-  qui a été fait », et liste aussi ce qui n'a rien de noté (« rien de
-  noté ») ; la maquette donne d'abord ce qui a été fait, réduit à ce qui
-  compte, et finit par « Ajuster la séance ». À trancher.
-- **Un résultat en tours ne se dit pas dans « À lire »** : les pastilles
-  d'une séance ne portent que des charges (`domain/inbox/feed.ts`), là où
-  la maquette montre « AMRAP 5 tours ». Le record en tours existe dans
-  Progrès, mais n'y paraît que s'il est parmi les deux plus récents.
+- **Le panneau de « À lire » sur grand écran** suit maintenant la
+  maquette (tranché le 29 novembre) : le pouls de la séance, ce qui a été
+  fait — réduit à ce qui a été noté, par la même liste que les ressentis
+  (`DoneLineList`) —, la réponse, puis « Ajuster la séance ». Il ne répète
+  plus le mot ni les étiquettes, que la carte montre juste à gauche ; la
+  feuille du téléphone, qui recouvre la carte, les garde.
+- **« AMRAP 5 tours » se dit bien dans « À lire »** : la pastille existe
+  depuis E8c (`scoreChip`). La relecture l'avait crue absente parce que le
+  serveur d'essai n'a aucune séance à tours rendus ; `verify_inbox` en sert
+  une désormais, et le vérifie à l'écran.
 
 - **Une série du détail s'écrit comme partout** — « 12 reps · 26 kg » —
   et non « 12 × 26 kg » comme dans la maquette des ressentis : c'est

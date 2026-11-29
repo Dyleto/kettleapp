@@ -254,21 +254,70 @@ const browser = await launch();
 
   await unread();
   const wide = await browser.newContext(DESKTOP);
+  // Le faux serveur ne garde pas d'historique côté coach : celui du client
+  // en tient lieu, pour que le pouls de la séance ait des passages à lire.
+  const { history } = await (await fetch(`${API}/api/client/history`)).json();
+  await wide.route(new RegExp(`/api/coach/clients/${CLIENT}/history`), (r) =>
+    r.fulfill({ json: history })
+  );
   const q = await signIn(wide);
   await q.goto(`${BASE}/coach`, { waitUntil: 'domcontentloaded' });
   await settle(q);
   await press(q, /Ouvrir la séance de Sarah/);
-  const panel = clean(
-    await q
-      .getByRole('complementary', { name: 'La séance ouverte' })
-      .innerText()
-      .catch(() => '')
-  );
+  const aside = q.getByRole('complementary', { name: 'La séance ouverte' });
+  await aside
+    .locator('[data-inbox-pulse]')
+    .waitFor({ timeout: 4000 })
+    .catch(() => {});
+  const panel = clean(await aside.innerText().catch(() => ''));
   ok(
     'à partir de 1 280 px, elle s’ouvre dans le panneau de droite',
     /ce qui a été fait/i.test(panel) &&
       (await q.getByRole('dialog').count()) === 0,
     panel.slice(0, 120)
+  );
+
+  // L'ordre de la maquette : où va la séance, ce qui a été fait, la
+  // réponse, puis « Ajuster la séance ». Mesuré à l'écran, de haut en bas.
+  const top = (locator) =>
+    locator
+      .first()
+      .boundingBox({ timeout: 2000 })
+      .then((box) => box?.y ?? NaN)
+      .catch(() => NaN);
+  const order = [
+    await top(aside.locator('[data-inbox-pulse]')),
+    await top(aside.locator('[data-done-lines]')),
+    await top(aside.getByRole('textbox', { name: 'Répondre à Sarah' })),
+    await top(aside.getByRole('button', { name: 'Ajuster la séance' })),
+  ];
+  ok(
+    '  → dans l’ordre : le pouls, ce qui a été fait, la réponse, « Ajuster la séance »',
+    order.every((y, i) => Number.isFinite(y) && (i === 0 || y > order[i - 1])),
+    show(order)
+  );
+  const pulse = clean(
+    await aside
+      .locator('[data-inbox-pulse]')
+      .innerText()
+      .catch(() => '')
+  );
+  ok(
+    '  → le pouls dit où va la séance, à côté de ses points',
+    /Devient trop (dure|facile)|en dernier/.test(pulse) &&
+      (await aside.locator('[data-inbox-pulse] [data-zone]').count()) > 0,
+    pulse
+  );
+  // La carte, à gauche, porte le mot : le panneau ne le répète pas, et ne
+  // liste que ce qui a été noté — l'échauffement fait sans charge n'y est
+  // pas.
+  const lines = await aside.locator('[data-done-line]').count();
+  ok(
+    '  → ni « Son mot » ni l’échauffement : seulement ce qui a été noté',
+    !/son mot|Dur sur la fin/i.test(panel) &&
+      !/rien de noté/i.test(panel) &&
+      lines === 3,
+    `${lines} ligne(s) · ${panel.replace(/\n+/g, ' | ').slice(0, 200)}`
   );
   await wide.close();
 }

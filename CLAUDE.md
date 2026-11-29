@@ -123,7 +123,7 @@ laisse croire que l'assertion est creuse alors que rien n'a été cassé.
 
 Les sabotages du banc vivent dans `verify/sabotage/`, un fichier de cas par
 suite. Un cas s'écrit avec le mécanisme qu'il couvre, dans le même commit.
-Il ne se rejoue pas à chaque changement — les 904 prennent plus de trois heures,
+Il ne se rejoue pas à chaque changement — les 921 prennent plus de trois heures,
 répartis sur quatre copies du dépôt (`verify/README.md`) : ils se rejouent
 en une passe complète avant une fusion sur `main`, suite par suite
 (`npm run sabotage -- <suite>`). `npm run sabotage:check` ne lance aucun

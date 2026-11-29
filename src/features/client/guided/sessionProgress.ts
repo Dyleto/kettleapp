@@ -120,7 +120,8 @@ export interface PendingFeeling {
   completedAt: string;
 }
 
-const key = (sessionId: string) => `kettle-seance-${sessionId}`;
+const PREFIX = 'kettle-seance-';
+const key = (sessionId: string) => `${PREFIX}${sessionId}`;
 
 /**
  * Au-delà, l'enregistrement appartient à une autre tentative.
@@ -291,6 +292,33 @@ export const readProgress = (sessionId: string): SessionProgress | null => {
     // Stockage refusé (navigation privée, quota, donnée abîmée) : la séance
     // marche sans lui, elle ne retient simplement rien.
     return null;
+  }
+};
+
+/**
+ * Les séances qui ont un ressenti en attente sur ce téléphone, qu'elles
+ * soient encore au programme ou non.
+ *
+ * L'envoi au retour du réseau ne parcourait que le programme : une séance
+ * retirée par le coach pendant que son bilan attendait gardait ce bilan
+ * pour toujours — jamais envoyé, et jamais effacé, puisqu'un ressenti en
+ * attente échappe à la péremption (revue de develop).
+ *
+ * Les clés sont relevées avant d'être lues : `readProgress` efface ce qui
+ * est périmé, et le stockage changerait sous un parcours par rang.
+ */
+export const pendingSessionIds = (): string[] => {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const stored = localStorage.key(i);
+      if (stored?.startsWith(PREFIX)) keys.push(stored);
+    }
+    return keys
+      .map((stored) => stored.slice(PREFIX.length))
+      .filter((id) => readProgress(id)?.pending !== undefined);
+  } catch {
+    return [];
   }
 };
 

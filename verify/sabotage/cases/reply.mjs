@@ -271,5 +271,74 @@ export default {
       ],
       falls: ['l’exercice que le client cite s’ouvre, à l’écran'],
     },
+    {
+      name: 'dans le panneau, la réponse repasse avant ce qui a été fait',
+      edits: [
+        {
+          file: 'src/features/coach/inbox/InboxDetail.tsx',
+          from: '      <ReplyThread item={item} coachId={coachId} />\n\n      <ActionButton',
+          to: '      <ActionButton',
+        },
+        {
+          file: 'src/features/coach/inbox/InboxDetail.tsx',
+          from: '      {!besideCard && (tags.length > 0 || said) && (',
+          to: '      <ReplyThread item={item} coachId={coachId} />\n      {!besideCard && (tags.length > 0 || said) && (',
+        },
+      ],
+      falls: [
+        '→ dans l’ordre : le pouls, ce qui a été fait, la réponse, « Ajuster la séance »',
+      ],
+    },
+    {
+      name: 'le panneau perd le pouls de la séance',
+      edits: [
+        {
+          file: 'src/features/coach/inbox/InboxDetail.tsx',
+          from: '  const headline = pulse && pulse.passages > 0 ? pulseHeadline(pulse) : null;',
+          to: '  const headline = null as ReturnType<typeof pulseHeadline> | null;',
+        },
+      ],
+      falls: [
+        '→ dans l’ordre : le pouls, ce qui a été fait, la réponse, « Ajuster la séance »',
+        '→ le pouls dit où va la séance, à côté de ses points',
+      ],
+    },
+    {
+      name: 'le panneau répète le mot que la carte montre déjà',
+      edits: [
+        {
+          file: 'src/features/coach/inbox/InboxDetail.tsx',
+          from: '      {!besideCard && (tags.length > 0 || said) && (',
+          to: '      {(tags.length > 0 || said) && (',
+        },
+      ],
+      falls: [
+        '→ ni « Son mot » ni l’échauffement : seulement ce qui a été noté',
+      ],
+    },
+    {
+      name: 'le panneau liste de nouveau l’échauffement sans charge',
+      edits: [
+        {
+          file: 'src/features/coach/inbox/InboxDetail.tsx',
+          from: '  const lines = doneLines(completed, item.previous).filter((l) => l.noted);',
+          to: '  const lines = doneLines(completed, item.previous);',
+        },
+      ],
+      falls: [
+        '→ ni « Son mot » ni l’échauffement : seulement ce qui a été noté',
+      ],
+    },
+    {
+      name: 'sur téléphone, la feuille perd le mot du client',
+      edits: [
+        {
+          file: 'src/features/coach/pages/Inbox.tsx',
+          from: '      besideCard={wide}',
+          to: '      besideCard',
+        },
+      ],
+      falls: ['sur téléphone, en feuille : son mot, ce qui a été fait'],
+    },
   ],
 };

@@ -1,11 +1,4 @@
-import {
-  Box,
-  chakra,
-  HStack,
-  Text,
-  VisuallyHidden,
-  VStack,
-} from '@chakra-ui/react';
+import { Box, HStack, Text, VStack } from '@chakra-ui/react';
 import type { InboxItem, Session } from '@/shared/types';
 import { ActionButton, Bubble, Chip, Eyebrow, LegacyMetrics } from '@/kit';
 import { TAG_NOUN } from '@/domain/history/pulse';
@@ -18,6 +11,7 @@ import {
 import { sessionName } from '@/domain/session/name';
 import { ReplyThread } from '../inbox/ReplyThread';
 import { Verdict } from './JournalList';
+import { DoneLineList } from './DoneLineList';
 
 interface JournalDetailProps {
   /** La séance, le client et le passage d'avant : ce que le champ de
@@ -102,59 +96,7 @@ export const JournalDetail = ({
               elle a été faite.
             </Text>
           )}
-          <VStack
-            align="stretch"
-            gap={0}
-            bg="bg.raised"
-            borderRadius="14px"
-            data-done-lines
-          >
-            {lines.map((line) => (
-              <HStack
-                key={line.key}
-                justify="space-between"
-                align="start"
-                gap="12px"
-                px="16px"
-                py="12px"
-                borderTopWidth="1px"
-                borderColor="line"
-                _first={{ borderTopWidth: 0 }}
-                data-done-line
-              >
-                <VStack align="start" gap="2px" minW={0} flex={1}>
-                  <Text fontWeight="700">{line.name}</Text>
-                  {line.planned && (
-                    <Text fontSize="sm" color="fg.muted">
-                      {line.planned}
-                    </Text>
-                  )}
-                </VStack>
-                <Text
-                  maxW="55%"
-                  data-done-value
-                  fontWeight={line.noted ? '700' : '400'}
-                  textAlign="right"
-                  fontVariantNumeric="tabular-nums"
-                  color={
-                    line.up ? 'session.rest' : line.noted ? 'fg' : 'fg.muted'
-                  }
-                  data-up={line.up || undefined}
-                >
-                  {line.done}
-                  {line.up && (
-                    <>
-                      {' '}
-                      <chakra.span aria-hidden>↗</chakra.span>
-                      <VisuallyHidden>
-                        , plus lourd que la fois d’avant
-                      </VisuallyHidden>
-                    </>
-                  )}
-                </Text>
-              </HStack>
-            ))}
-          </VStack>
+          <DoneLineList lines={lines} />
         </VStack>
       )}
 

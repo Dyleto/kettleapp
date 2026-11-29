@@ -1,34 +1,54 @@
-import { Box, HStack, Text, VStack } from '@chakra-ui/react';
+import { Box, chakra, HStack, Text, VStack } from '@chakra-ui/react';
 import { ActionButton, Bubble, Chip, Eyebrow } from '@/kit';
 import type { InboxItem } from '@/shared/types';
-import { FEEDBACK_TAG_LABELS } from '@/domain/history/tags';
-import { formatPerformed } from '@/domain/history/performedFormat';
 import { sessionName } from '@/domain/session/name';
-import { clientLabel, tagsInOrder, whenLabel } from '@/domain/inbox/feed';
-import { ClientAvatar, EffortPill } from './InboxCard';
+import { clientLabel, tagsInOrder } from '@/domain/inbox/feed';
+import { FEEDBACK_TAG_LABELS } from '@/domain/history/tags';
+import { detailDate, doneLines } from '@/domain/history/journalDetail';
+import { pulseHeadline, sessionPulse } from '@/domain/history/pulse';
+import { EFFORT_ZONE_COLOR } from '@/domain/history/effort';
+import { useClientHistory } from '@/features/coach/hooks/useClientHistory';
+import { EffortDots } from '@/features/coach/components/EffortDots';
+import { DoneLineList } from '../journal/DoneLineList';
+import { ClientAvatar } from './InboxCard';
 import { ReplyThread } from './ReplyThread';
 
 /**
- * Une séance ouverte : son détail et la réponse, au même endroit.
+ * Une séance ouverte dans le panneau de « À lire », sur grand écran : ce
+ * qui a été fait, puis la réponse, puis de quoi ajuster.
  *
- * En feuille sur téléphone, en panneau à droite sur grand écran — la même
- * pièce, posée différemment. Le coach y lit ce qui a été fait, exercice par
- * exercice, et répond sans changer d'écran ; « Ajuster » l'emmène dans
- * l'atelier quand la réponse ne suffit pas.
+ * Dans l'ordre de la maquette. Le panneau répétait la carte — son ressenti,
+ * ses étiquettes, son mot —, plaçait la réponse avant ce qui avait été fait,
+ * et listait l'échauffement en « rien de noté ». La carte, juste à gauche,
+ * porte déjà le mot et les étiquettes : le panneau dit ce qu'elle ne dit
+ * pas — où va la séance (« Devient trop dure »), et ce qui a été noté, avec
+ * le prévu en face (revue de la maquette, 28 novembre).
  *
- * Ses réponses déjà parties se lisent avec leur état — « lue par Sarah »,
- * « pas encore lue » : c'est ce qui dit s'il peut encore la modifier.
+ * Sur téléphone, la même pièce s'ouvre en feuille, par-dessus la carte : le
+ * mot et les étiquettes y restent (`besideCard` faux), sans quoi personne ne
+ * les verrait plus.
  */
 export const InboxDetail = ({
   item,
   coachId,
   onAdjust,
+  besideCard,
 }: {
   item: InboxItem;
   coachId: string | undefined;
   onAdjust: () => void;
+  /** Grand écran : la carte est à gauche, et dit déjà le mot. */
+  besideCard: boolean;
 }) => {
   const { completed, client } = item;
+  const history = useClientHistory(client._id).data;
+  const pulse = history
+    ? sessionPulse(history, completed.originalSessionId)
+    : undefined;
+  const headline = pulse && pulse.passages > 0 ? pulseHeadline(pulse) : null;
+  // Ce qui a été noté, et le résultat d'un bloc à tours : l'échauffement
+  // fait sans rien noter n'apprend rien au coach.
+  const lines = doneLines(completed, item.previous).filter((l) => l.noted);
   const tags = tagsInOrder(completed.feedback?.tags);
   const said = completed.clientNotes?.trim();
   const title =
@@ -44,74 +64,60 @@ export const InboxDetail = ({
             {clientLabel(client)}
           </Text>
           <Text color="fg.muted" fontSize="sm">
-            {title} · {whenLabel(completed.completedAt)}
+            {title} · {detailDate(completed.completedAt).toLowerCase()}
           </Text>
         </Box>
       </HStack>
 
-      <HStack gap="6px" wrap="wrap">
-        <EffortPill item={item} />
-        {tags.map((tag) => (
-          <Chip key={tag} tone={tag === 'pain' ? 'coral' : 'neutral'}>
-            {FEEDBACK_TAG_LABELS[tag]}
-          </Chip>
-        ))}
-      </HStack>
+      {pulse && headline && (
+        <HStack gap="10px" data-inbox-pulse>
+          <EffortDots zones={pulse.zones} />
+          <Text fontSize="sm">
+            <chakra.b
+              color={
+                headline.tone ? EFFORT_ZONE_COLOR[headline.tone] : 'fg.muted'
+              }
+            >
+              {headline.text}
+            </chakra.b>
+            {headline.since && (
+              <chakra.span color="fg.muted"> {headline.since}</chakra.span>
+            )}
+          </Text>
+        </HStack>
+      )}
+
+      {!besideCard && (tags.length > 0 || said) && (
+        <VStack align="stretch" gap="8px" data-inbox-said>
+          <Eyebrow>Son mot</Eyebrow>
+          {tags.length > 0 && (
+            <HStack gap="6px" wrap="wrap">
+              {tags.map((tag) => (
+                <Chip key={tag} tone={tag === 'pain' ? 'coral' : 'neutral'}>
+                  {FEEDBACK_TAG_LABELS[tag]}
+                </Chip>
+              ))}
+            </HStack>
+          )}
+          {said && <Bubble>{said}</Bubble>}
+        </VStack>
+      )}
 
       <VStack align="stretch" gap="8px">
-        <Eyebrow>Son mot</Eyebrow>
-        {said ? (
-          <Bubble>{said}</Bubble>
+        <Eyebrow>Ce qui a été fait</Eyebrow>
+        {lines.length > 0 ? (
+          <DoneLineList lines={lines} />
         ) : (
-          <Text color="fg.muted">Aucun mot.</Text>
+          <Text color="fg.muted" fontSize="sm">
+            Rien de noté : la séance est faite, sans charge ni résultat.
+          </Text>
         )}
       </VStack>
 
       <ReplyThread item={item} coachId={coachId} />
 
-      <VStack align="stretch" gap="8px">
-        <Eyebrow>Ce qui a été fait</Eyebrow>
-        <VStack align="stretch" gap={0} bg="surface.card" borderRadius="card">
-          {completed.blocks.flatMap((block) =>
-            block.exercises.map((entry) => (
-              <HStack
-                key={`${block.order}:${entry.order}`}
-                justify="space-between"
-                align="start"
-                gap="12px"
-                px="16px"
-                py="12px"
-                borderTopWidth="1px"
-                borderColor="line"
-                _first={{ borderTopWidth: 0 }}
-              >
-                <Text fontWeight="600" flex={1} minW={0}>
-                  {typeof entry.exercise?.name === 'string'
-                    ? entry.exercise.name
-                    : 'Exercice'}
-                </Text>
-                {/* La valeur garde sa largeur jusqu'à la moitié de la
-                    ligne : face à « Mobilité dynamique haut du corps », elle
-                    cédait la sienne au nom, et « 10 kg » passait sur deux
-                    lignes (retour de terrain). */}
-                <Text
-                  color="fg.muted"
-                  fontSize="sm"
-                  textAlign="right"
-                  flexShrink={0}
-                  maxW="55%"
-                  data-done-value
-                >
-                  {formatPerformed(entry.performed) ?? 'rien de noté'}
-                </Text>
-              </HStack>
-            ))
-          )}
-        </VStack>
-      </VStack>
-
-      <ActionButton tone="ghost" size="md" onClick={onAdjust}>
-        Ajuster le programme
+      <ActionButton tone="ghost" size="md" w="full" onClick={onAdjust}>
+        Ajuster la séance
       </ActionButton>
     </VStack>
   );
