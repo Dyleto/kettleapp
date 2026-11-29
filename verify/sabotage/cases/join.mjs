@@ -11,6 +11,9 @@ const OTHER =
 const LINKED =
   'un client qui suit déjà ce coach va droit à son accueil, et le lit';
 const NAMELESS = 'sans prénom, « Ton coach t’invite sur Kettle »';
+// Ajoutée avec le refus de son propre lien (revue de develop) : elle passe
+// par le même bouton « Rejoindre … » (S3).
+const REFUSED = 'le refus de l’API se lit tel quel, sans « Réessaie »';
 
 export default {
   suite: 'verify_join.mjs',
@@ -25,7 +28,7 @@ export default {
           to: '        {false ? (\n          <VStack w="100%" gap="10px">',
         },
       ],
-      falls: [ASK, JOIN, FAIL, OTHER],
+      falls: [ASK, JOIN, FAIL, OTHER, REFUSED],
     },
     {
       name: 'la question ne dit pas qu’elle porte sur ce compte',
@@ -125,7 +128,7 @@ export default {
           to: '                {(false && serverMessage(join.error)) ||',
         },
       ],
-      falls: ['le refus de l’API se lit tel quel, sans « Réessaie »'],
+      falls: [REFUSED],
     },
   ],
 };
