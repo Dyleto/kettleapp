@@ -116,6 +116,9 @@ export default {
       falls: [
         'qui, quoi, comment c’était, son mot, ce qui a bougé',
         'trois pastilles au plus, puis « + 2 »',
+        // Ajoutée avec la séance à tours (S1) : sans pastilles, plus de
+        // score non plus (S3).
+        'la carte dit le résultat en tours : « AMRAP 5 tours »',
       ],
     },
     {
