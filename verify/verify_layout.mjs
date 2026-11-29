@@ -359,6 +359,17 @@ const classic = sess2.blocks.find((b) => b.type === 'classic');
               order: 1,
               performed: { sets: [{ weight: 10, reps: 10 }] },
             },
+            // De quoi dépasser l'écran : depuis que le panneau ne liste plus
+            // que ce qui a été noté, une seule ligne le laissait plus court
+            // que 520 px, et un panneau plafonné ne défilait pas — le
+            // sabotage ne faisait rien tomber (S3).
+            ...['Goblet Squat', 'Rowing', 'Fentes', 'Presse', 'Swing'].map(
+              (name, i) => ({
+                exercise: { _id: `ex-layout-${i}`, name },
+                order: i + 2,
+                performed: { sets: [{ weight: 12 + 2 * i, reps: 10 }] },
+              })
+            ),
           ],
         },
       ],
@@ -391,7 +402,9 @@ const classic = sess2.blocks.find((b) => b.type === 'classic');
   const opened = await panel(p, aside);
   ok(
     'la séance ouverte ne défile pas à part',
-    !!opened && opened.inner <= 1 && opened.height > 200,
+    // Plus haute que l'écran, sans quoi un panneau plafonné ne défilerait
+    // pas non plus, et l'assertion ne dirait rien.
+    !!opened && opened.inner <= 1 && opened.height > opened.screen,
     JSON.stringify(opened)
   );
   await ctx.close();
