@@ -344,6 +344,9 @@ export default {
       falls: [
         'la séance part à la fin du modèle choisi, et le programme ne bouge pas',
         '→ et l’annonce, avec de quoi aller à la séance copiée',
+        // Elle compte les envois vers la route qui complète : une copie qui
+        // crée un modèle neuf n'y passe plus, et le compte tombe à zéro (S3).
+        'une écriture à laquelle le serveur a répondu ne repart pas',
       ],
     },
     {
