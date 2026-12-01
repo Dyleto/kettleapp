@@ -18,6 +18,7 @@ import {
   whenLabel,
   type DoneChip,
 } from '@/domain/inbox/feed';
+import { elide } from '@/domain/text/elision';
 
 const DONE_TONE: Record<DoneChip['tone'], ChipTone> = {
   up: 'teal',
@@ -156,7 +157,7 @@ export const InboxCard = ({
         type="button"
         onClick={onOpen}
         disabled={!onOpen}
-        aria-label={`Ouvrir la séance de ${clientLabel(item.client)} — ${title}`}
+        aria-label={`Ouvrir la séance ${elide('de', clientLabel(item.client))} — ${title}`}
         textAlign="left"
         display="flex"
         flexDirection="column"

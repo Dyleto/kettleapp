@@ -176,8 +176,8 @@ export default {
       edits: [
         {
           file: 'src/features/coach/pages/ClientJournal.tsx',
-          from: 'client ? `Ressentis de ${client.firstName',
-          to: 'client ? `Journal de ${client.firstName',
+          from: "      ? `Ressentis ${elide('de', client.firstName",
+          to: "      ? `Journal ${elide('de', client.firstName",
         },
       ],
       falls: ['→ sous le titre « Ressentis de Sarah »'],
@@ -242,6 +242,28 @@ export default {
         },
       ],
       falls: ['un seul coach : « Julie ne l’a pas encore lue »'],
+    },
+    {
+      name: 'la carte de « À lire » colle de nouveau « de » devant une voyelle',
+      edits: [
+        {
+          file: 'src/features/coach/inbox/InboxCard.tsx',
+          from: "aria-label={`Ouvrir la séance ${elide('de', clientLabel(item.client))} — ${title}`}",
+          to: 'aria-label={`Ouvrir la séance de ${clientLabel(item.client)} — ${title}`}',
+        },
+      ],
+      falls: ['« Ouvrir la séance d’Inès », et « de Léa » devant une consonne'],
+    },
+    {
+      name: 'plus rien ne s’élide',
+      edits: [
+        {
+          file: 'src/domain/text/elision.ts',
+          from: '  if (VOWEL.test(text)) return true;',
+          to: '  if (VOWEL.test(text)) return false;',
+        },
+      ],
+      falls: ['« Ouvrir la séance d’Inès », et « de Léa » devant une consonne'],
     },
   ],
 };

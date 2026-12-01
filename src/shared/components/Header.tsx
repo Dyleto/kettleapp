@@ -25,6 +25,7 @@ import {
   type Space,
 } from '@/shared/config/routes';
 import { useSheetDismiss } from '@/shared/hooks/useSheetDismiss';
+import { elide } from '@/domain/text/elision';
 
 interface HeaderProps {
   variant?: 'rail' | 'compact';
@@ -144,7 +145,11 @@ export const Header = ({
   const [sheetOpen, setSheetOpen] = useState(false);
   const accountRoute = getAccountRoute(user, location.pathname);
   const fullName = `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim();
-  const triggerLabel = `Menu du compte de ${user?.firstName ?? 'mon compte'}`;
+  // Sans prénom, le menu tout court : « Menu du compte de mon compte » se
+  // lisait au lecteur d'écran.
+  const triggerLabel = user?.firstName
+    ? `Menu du compte ${elide('de', user.firstName)}`
+    : 'Menu du compte';
 
   const entries: Entry[] = [
     ...(accountRoute

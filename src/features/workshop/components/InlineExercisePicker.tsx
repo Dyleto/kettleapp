@@ -5,6 +5,7 @@ import { Exercise } from '@/shared/types';
 import { useExercises, useCreateExercise } from '@/features/exercise';
 import { exerciseChoices, usageLine } from '@/domain/exercise/choices';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
+import { elide } from '@/domain/text/elision';
 
 interface Option {
   exercise: Exercise;
@@ -247,7 +248,7 @@ export const InlineExercisePicker = ({
                   {onOpenSheet && (
                     <Box
                       as="button"
-                      aria-label={`Ouvrir la fiche de ${option.exercise.name}`}
+                      aria-label={`Ouvrir la fiche ${elide('de', option.exercise.name)}`}
                       display="flex"
                       flexShrink={0}
                       px={2.5}

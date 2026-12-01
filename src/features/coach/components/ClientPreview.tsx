@@ -36,6 +36,7 @@ import {
   weekSummary,
 } from '@/domain/clients/roster';
 import { EffortDots } from './EffortDots';
+import { elide } from '@/domain/text/elision';
 
 const ZONE_CHIP: Record<EffortZone, ChipTone> = {
   easy: 'blue',
@@ -166,7 +167,7 @@ export const ClientPreview = ({
           type="button"
           onClick={onEditTags}
           borderRadius="full"
-          aria-label={`Modifier les étiquettes de ${name}`}
+          aria-label={`Modifier les étiquettes ${elide('de', name)}`}
         >
           <Chip tone="outline">
             <LuPencil size={13} aria-hidden />

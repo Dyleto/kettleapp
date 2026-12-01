@@ -62,6 +62,7 @@ import { COACH_ROUTES } from '@/shared/config/routes';
 import { isUnavailable } from '@/shared/utils/queryState';
 import { Exercise, Session } from '@/shared/types';
 import { ExerciseSheet } from '@/features/exercise';
+import { elide } from '@/domain/text/elision';
 
 /** Un historique absent, toujours le même : `?? []` en ferait un nouveau à
  * chaque rendu, et chaque calcul qui en dépend repartirait. */
@@ -440,7 +441,7 @@ const ClientDetails = () => {
               // où partir.
               <EmptyState
                 mood="hello"
-                title={`Le programme de ${client.firstName ?? 'ton client'} est vide`}
+                title={`Le programme ${elide('de', client.firstName ?? 'ton client')} est vide`}
                 line="Écris sa première séance, ou pars d’un de tes modèles."
                 action={
                   <HStack gap="10px" wrap="wrap" justify="center">
@@ -505,7 +506,7 @@ const ClientDetails = () => {
               {asideExercise ? (
                 <Box
                   as="aside"
-                  aria-label={`Fiche de ${asideExercise.name}`}
+                  aria-label={`Fiche ${elide('de', asideExercise.name)}`}
                   // Une couche pour la ligne ouverte : travailler dans la
                   // fiche n'est pas cliquer à côté de la ligne.
                   data-layer
@@ -591,7 +592,7 @@ const ClientDetails = () => {
                 toaster.create({
                   type: 'error',
                   title: 'Le modèle n’a pas été importé',
-                  description: `Le programme de ${who} n’a pas bougé. Réessaie dans un instant.`,
+                  description: `Le programme ${elide('de', who)} n’a pas bougé. Réessaie dans un instant.`,
                 });
                 return;
               }

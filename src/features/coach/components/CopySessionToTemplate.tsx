@@ -15,6 +15,7 @@ import { COACH_ROUTES } from '@/shared/config/routes';
 import { useBackDismiss } from '@/shared/hooks/useBackDismiss';
 import { useCopyToTemplate, useTemplates } from '@/features/template';
 import { hitArea } from '@/kit';
+import { elide } from '@/domain/text/elision';
 
 /** Le plafond d'un modèle, celui de l'API : trente séances, comme un
  * programme, puisqu'il en devient un à l'import. */
@@ -117,8 +118,8 @@ export const CopySessionToTemplate = ({
                 </Dialog.Title>
                 <Text fontSize="sm" color="fg.muted" fontWeight="normal">
                   Elle sera posée à la fin du modèle. Le programme{' '}
-                  {clientFirstName ? `de ${clientFirstName}` : 'du client'} ne
-                  bouge pas.
+                  {clientFirstName ? elide('de', clientFirstName) : 'du client'}{' '}
+                  ne bouge pas.
                 </Text>
               </VStack>
             </Dialog.Header>

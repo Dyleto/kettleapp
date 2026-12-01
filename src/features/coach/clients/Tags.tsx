@@ -13,6 +13,7 @@ import {
   TAG_NAME_MAX,
 } from '@/domain/clients/tags';
 import { useTagActions } from '@/features/coach/hooks/useTags';
+import { elide } from '@/domain/text/elision';
 
 /** Une étiquette en pastille, à la teinte tirée de son nom. */
 export const TagChip = ({ name }: { name: string }) => (
@@ -194,7 +195,7 @@ export const ClientTagsSheet = ({
     });
   };
 
-  const title = who ? `Étiquettes de ${who}` : 'Ses étiquettes';
+  const title = who ? `Étiquettes ${elide('de', who)}` : 'Ses étiquettes';
   return (
     <Portal>
       <Sheet label={title} onDismiss={onClose}>

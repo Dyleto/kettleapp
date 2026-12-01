@@ -8,6 +8,7 @@ import { useSaveAsTemplate } from '@/features/template';
 import { CopySessionToClient } from '@/features/coach/components/CopySessionToClient';
 import { CopySessionToTemplate } from '@/features/coach/components/CopySessionToTemplate';
 import { SaveAsTemplateSheet } from '@/features/coach/components/SaveAsTemplateSheet';
+import { elide } from '@/domain/text/elision';
 
 /**
  * Les feuilles que le programme d'un client ouvre : copier une séance vers
@@ -101,7 +102,9 @@ export const useSessionSheets = ({
         <SaveAsTemplateSheet
           // Le nom d'un programme n'existe pas : celui du client le dit.
           defaultName={
-            clientFirstName ? `Programme de ${clientFirstName}` : 'Programme'
+            clientFirstName
+              ? `Programme ${elide('de', clientFirstName)}`
+              : 'Programme'
           }
           clientFirstName={clientFirstName}
           copied={

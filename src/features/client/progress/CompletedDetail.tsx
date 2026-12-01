@@ -34,6 +34,7 @@ import { useReadReplies } from '@/features/client/common/useReadReplies';
 import { useCoachVoice } from '@/features/client/common/coach';
 import { EffortFace } from '@/features/client/end/EffortScale';
 import { useSheetDismiss } from '@/features/workshop';
+import { elide } from '@/domain/text/elision';
 
 interface CompletedDetailProps {
   completed: CompletedSession;
@@ -268,7 +269,7 @@ export const CompletedDetail = ({
       {completed.coachNotes && (
         <VStack align="stretch" gap="8px">
           <Eyebrow>
-            {self ? `La consigne de ${coach.inline}` : 'Ta consigne'}
+            {self ? `La consigne ${elide('de', coach.inline)}` : 'Ta consigne'}
           </Eyebrow>
           <Bubble tone="raised">{completed.coachNotes}</Bubble>
         </VStack>

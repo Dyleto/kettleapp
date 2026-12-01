@@ -17,6 +17,7 @@ import type {
   Session,
   SessionBlock,
 } from '@/shared/types';
+import { elide } from '@/domain/text/elision';
 
 /**
  * « Avec ses 3 exercices. », « Avec son exercice. », ou rien du tout.
@@ -228,7 +229,7 @@ export const useProgramWorkshop = ({
     actions.removeExercise(activeSession._id, blockId, index);
     undoable({
       title: `${removed.exercise.name} retiré`,
-      description: `De ${getBlockLabel(block.type)}.`,
+      description: `${elide('De', getBlockLabel(block.type))}.`,
       undo: () =>
         actions.insertExercise(activeSession._id, blockId, index, removed),
     });

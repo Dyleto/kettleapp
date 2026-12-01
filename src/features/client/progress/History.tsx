@@ -43,6 +43,7 @@ import {
 import { CLIENT_ROUTES } from '@/shared/config/routes';
 import { queryKeys } from '@/shared/config/queryKeys';
 import { PullToRefresh } from '@/shared/components/PullToRefresh';
+import { elide } from '@/domain/text/elision';
 
 type ClientSessionsData = ReturnType<typeof useClientSessions>;
 
@@ -202,7 +203,7 @@ const History = () => {
                 ) : (
                   <Text color="fg.muted" fontSize="sm">
                     Ouvre une séance : elle s’affiche ici, avec tes charges et
-                    ce que {coach.inline} t’a répondu.
+                    ce {elide('que', coach.inline)} t’a répondu.
                   </Text>
                 )}
               </Box>

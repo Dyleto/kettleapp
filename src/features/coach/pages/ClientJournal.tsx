@@ -57,6 +57,7 @@ import { TAG_NOUN } from '@/domain/history/pulse';
 import { weekTarget } from '@/domain/week/ring';
 import { clientLabel } from '@/domain/inbox/feed';
 import { sessionName } from '@/domain/session/name';
+import { elide } from '@/domain/text/elision';
 
 /**
  * Les ressentis d'un client : le second volet de sa fiche, à côté de son
@@ -80,7 +81,9 @@ const ClientJournal = () => {
   const clientQuery = useClientDetails(clientId!);
   const { data: client, isLoading } = clientQuery;
   useDocumentTitle(
-    client ? `Ressentis de ${client.firstName ?? 'ton client'}` : undefined
+    client
+      ? `Ressentis ${elide('de', client.firstName ?? 'ton client')}`
+      : undefined
   );
   const { data: history = [], isLoading: isHistoryLoading } = useClientHistory(
     clientId!

@@ -17,6 +17,7 @@ import {
 } from '@/features/exercise';
 import { Exercise } from '@/shared/types';
 import { exerciseChoices } from '@/domain/exercise/choices';
+import { elide } from '@/domain/text/elision';
 
 interface ExerciseSelectorPanelProps {
   isOpen: boolean;
@@ -149,7 +150,7 @@ export const ExerciseSelectorPanel = ({
                             onOpenSheet && (
                               <Box
                                 as="button"
-                                aria-label={`Ouvrir la fiche de ${exercise.name}`}
+                                aria-label={`Ouvrir la fiche ${elide('de', exercise.name)}`}
                                 display="flex"
                                 color="fg.muted"
                                 _hover={{ color: 'app.primary' }}

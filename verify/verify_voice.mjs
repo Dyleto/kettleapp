@@ -16,6 +16,8 @@
  *    L'aperçu réutilisait la carte du client telle quelle : le coach y
  *    lisait « Ton commentaire » et pouvait corriger la séance de quelqu'un
  *    d'autre.
+ * 4. « de » s'élide devant une voyelle : « la séance d'Inès », et non « de
+ *    Inès » (`elide`).
  */
 import {
   BASE,
@@ -403,6 +405,53 @@ const browser = await launch();
     /Ton coach ne l'a pas encore lue/.test(nameless),
     nameless.split('\n').slice(-1)[0]
   );
+}
+
+{
+  // « Ouvrir la séance de Inès » : les libellés collaient « de » devant un
+  // prénom sans regarder par quoi il commençait, et le lecteur d'écran le
+  // prononçait tel quel. Deux clientes, une voyelle et une consonne.
+  console.log('\n── « de » s’élide devant une voyelle');
+  const item = (id, firstName) => ({
+    client: { _id: `c-${id}`, firstName, lastName: 'Roux' },
+    completed: {
+      _id: id,
+      originalSessionId: 'sess1',
+      sessionOrder: 1,
+      sessionName: 'Full body A',
+      blocks: [],
+      viewedByCoach: false,
+      replies: [],
+      completedAt: new Date(Date.now() - 3_600_000).toISOString(),
+      feedback: { effort: 3 },
+    },
+  });
+  const ctx = await browser.newContext(MOBILE);
+  await ctx.route(/\/api\/coach\/inbox/, (r) =>
+    r.fulfill({
+      json:
+        new URL(r.request().url()).searchParams.get('state') === 'read'
+          ? { total: 0, items: [] }
+          : { total: 2, items: [item('ines', 'Inès'), item('lea', 'Léa')] },
+    })
+  );
+  const p = await signIn(ctx);
+  await p.goto(`${BASE}/coach`, { waitUntil: 'domcontentloaded' });
+  await settle(p);
+  const opener = (name) =>
+    p.getByRole('button', { name: new RegExp(`^Ouvrir la séance ${name}`) });
+  await opener('d’Inès')
+    .first()
+    .waitFor({ timeout: 4000 })
+    .catch(() => {});
+  ok(
+    '« Ouvrir la séance d’Inès », et « de Léa » devant une consonne',
+    (await opener('d’Inès Roux').count()) === 1 &&
+      (await opener('de Léa Roux').count()) === 1 &&
+      (await opener('de Inès').count()) === 0,
+    `${await opener('d’Inès').count()} · ${await opener('de Léa').count()}`
+  );
+  await ctx.close();
 }
 
 await browser.close();

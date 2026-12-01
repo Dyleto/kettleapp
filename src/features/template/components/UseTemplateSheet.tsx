@@ -19,6 +19,7 @@ import { ReplaceOutcome } from '@/features/template/components/ReplaceOutcome';
 import { toaster } from '@/shared/components/ui/toasterInstance';
 import { COACH_ROUTES } from '@/shared/config/routes';
 import { isUnavailable } from '@/shared/utils/queryState';
+import { elide } from '@/domain/text/elision';
 
 const NBSP = ' ';
 
@@ -82,14 +83,15 @@ export const UseTemplateSheet = ({
 
   const failure = failedFor && (
     <Text role="alert" fontSize="sm" color="fg.muted">
-      Le modèle n’a pas été importé : le programme de{' '}
-      {failedFor.firstName ?? clientName(failedFor)} n’a pas bougé. Réessaie.
+      Le modèle n’a pas été importé : le programme{' '}
+      {elide('de', failedFor.firstName ?? clientName(failedFor))} n’a pas bougé.
+      Réessaie.
     </Text>
   );
 
   if (replacing) {
     const who = replacing.firstName ?? clientName(replacing);
-    const title = `Remplacer le programme de ${who}${NBSP}?`;
+    const title = `Remplacer le programme ${elide('de', who)}${NBSP}?`;
     return (
       <Portal>
         <Sheet label={title}>
@@ -99,7 +101,7 @@ export const UseTemplateSheet = ({
           <Text color="fg.muted">
             Le modèle «{NBSP}
             {template.name}
-            {NBSP}» va prendre la place de ce que {who} a aujourd’hui.
+            {NBSP}» va prendre la place de ce {elide('que', who)} a aujourd’hui.
           </Text>
           <ReplaceOutcome
             currentCount={replacing.sessionCount}
@@ -231,7 +233,7 @@ export const UseTemplateSheet = ({
                         <ActionButton
                           tone="ghost"
                           size="sm"
-                          aria-label={`Remplacer le programme de ${name}`}
+                          aria-label={`Remplacer le programme ${elide('de', name)}`}
                           disabled={!!blocked || importTemplate.isPending}
                           onClick={() => {
                             setFailedFor(null);

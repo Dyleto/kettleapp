@@ -19,6 +19,7 @@ import { undoable } from '@/shared/components/undoable';
 import { ActionButton, PillButton } from '@/kit';
 import { InlineText } from './InlineValue';
 import { Stepper } from './Stepper';
+import { elide } from '@/domain/text/elision';
 
 export type ExerciseUpdate = Partial<Omit<BlockExercise, 'exercise'>>;
 
@@ -249,7 +250,7 @@ export const ExerciseSettings = ({
   const sheetChip = onOpenSheet && (
     <PillButton
       tone="outline"
-      aria-label={`Ouvrir la fiche de ${name}`}
+      aria-label={`Ouvrir la fiche ${elide('de', name)}`}
       onClick={onOpenSheet}
     >
       <LuInfo size={14} />

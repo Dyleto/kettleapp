@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { HStack, Input, Portal, Text } from '@chakra-ui/react';
 import { ActionButton, Sheet } from '@/kit';
 import { useSheetDismiss } from '@/features/workshop';
+import { elide } from '@/domain/text/elision';
 
 interface SaveAsTemplateSheetProps {
   /** Le nom proposé : celui de la séance. */
@@ -45,8 +46,8 @@ export const SaveAsTemplateSheet = ({
         </Text>
         <Text color="fg.muted" fontSize="sm">
           Une copie {copied}, dans tes modèles. Le programme{' '}
-          {clientFirstName ? `de ${clientFirstName}` : 'du client'} ne bouge
-          pas.
+          {clientFirstName ? elide('de', clientFirstName) : 'du client'} ne
+          bouge pas.
         </Text>
         <Input
           autoFocus

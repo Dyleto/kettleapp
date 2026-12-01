@@ -12,6 +12,7 @@ import type { TemplateRow } from '@/shared/types';
 import { ActionButton, hitArea } from '@/kit';
 import { useBackDismiss } from '@/shared/hooks/useBackDismiss';
 import { ReplaceOutcome, useTemplates } from '@/features/template';
+import { elide } from '@/domain/text/elision';
 
 /** « 3 séances », « 1 séance ». */
 const sessions = (count: number) => `${count} séance${count > 1 ? 's' : ''}`;
@@ -87,7 +88,9 @@ export const ImportTemplateDialog = ({
             {chosen ? (
               <>
                 <Dialog.Header>
-                  <Dialog.Title>Remplacer le programme de {who} ?</Dialog.Title>
+                  <Dialog.Title>
+                    Remplacer le programme {elide('de', who)} ?
+                  </Dialog.Title>
                 </Dialog.Header>
                 <Dialog.Body>
                   <VStack align="stretch" gap="14px">
@@ -130,8 +133,8 @@ export const ImportTemplateDialog = ({
                     <Dialog.Title>Importer un modèle</Dialog.Title>
                     <Text fontSize="sm" color="fg.muted" fontWeight="normal">
                       {currentCount > 0
-                        ? `Il prend la place du programme de ${who}.`
-                        : `Ses séances deviennent le programme de ${who}.`}
+                        ? `Il prend la place du programme ${elide('de', who)}.`
+                        : `Ses séances deviennent le programme ${elide('de', who)}.`}
                     </Text>
                   </VStack>
                 </Dialog.Header>

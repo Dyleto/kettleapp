@@ -10,6 +10,7 @@ import {
   type SessionPulse as Pulse,
 } from '@/domain/history/pulse';
 import { EffortDots } from './EffortDots';
+import { elide } from '@/domain/text/elision';
 
 interface PerformedLine {
   name: string;
@@ -227,7 +228,7 @@ export const PassagesSheet = ({
         </HStack>
         <SessionPassages history={history} limit={5} />
         <ActionButton tone="ghost" size="md" w="full" onClick={onJournal}>
-          Tous les ressentis de {clientFirstName ?? 'ton client'}
+          Tous les ressentis {elide('de', clientFirstName ?? 'ton client')}
         </ActionButton>
       </Sheet>
     </Portal>

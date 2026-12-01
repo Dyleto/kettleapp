@@ -87,7 +87,7 @@ export default {
       edits: [
         {
           file: PAGE,
-          from: '                  description: `Le programme de ${who} n’a pas bougé. Réessaie dans un instant.`,',
+          from: "                  description: `Le programme ${elide('de', who)} n’a pas bougé. Réessaie dans un instant.`,",
           to: '                  description: `Réessaie dans un instant.`,',
         },
       ],

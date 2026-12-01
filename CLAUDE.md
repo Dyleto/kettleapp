@@ -52,11 +52,14 @@ deux branches se trompe de branche.
 exemptées : ce sont des documents, et les réécrire est une décision
 éditoriale, pas une correction.
 
-Trois autres règles, que le script ne voit pas et que `verify_voice` lit à
+Quatre autres règles, que le script ne voit pas et que `verify_voice` lit à
 l'écran :
 
 - ne pas accorder ce qu'on ne connaît pas — « Julie t'invite sur Kettle », et
   non « vous invite à le rejoindre » ;
+- « de » et « que » s'élident devant une voyelle — « la séance d'Inès »,
+  « la fiche d'Air Squat » : un nom qu'on ne connaît pas passe par `elide`
+  (`domain/text/elision.ts`) ;
 - un onglet et l'écran qu'il ouvre portent le même nom ;
 - à qui un texte s'adresse dépend de qui le lit : le mot du client est « ton
   mot » pour lui, « son mot » pour son coach.
@@ -123,12 +126,20 @@ laisse croire que l'assertion est creuse alors que rien n'a été cassé.
 
 Les sabotages du banc vivent dans `verify/sabotage/`, un fichier de cas par
 suite. Un cas s'écrit avec le mécanisme qu'il couvre, dans le même commit.
-Il ne se rejoue pas à chaque changement — les 921 prennent plus de trois heures,
+Il ne se rejoue pas à chaque changement — les 923 prennent plus de trois heures,
 répartis sur quatre copies du dépôt (`verify/README.md`) : ils se rejouent
 en une passe complète avant une fusion sur `main`, suite par suite
 (`npm run sabotage -- <suite>`). `npm run sabotage:check` ne lance aucun
 navigateur et se lance avant chaque commit : il s'assure que chaque motif
 désigne encore un endroit du code, et un seul.
+
+Une assertion ajoutée à une suite se rejoue contre tous les cas de cette
+suite, dans le même commit (`npm run sabotage -- <suite>`) : un cas plus
+ancien peut la faire tomber à juste titre, et il doit alors le dire. La passe
+complète d'avant `main` (S3) a trouvé treize cas qui ne tombaient pas comme
+annoncé ; neuf venaient d'une assertion ajoutée sans que les cas de sa suite
+soient rejoués. Cela coûte de quelques minutes à une demi-heure selon la
+suite — moins que de les retrouver trois heures plus tard, mêlés aux autres.
 
 ## Les deux niveaux de vérification
 

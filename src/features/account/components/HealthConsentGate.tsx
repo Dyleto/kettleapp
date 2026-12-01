@@ -7,6 +7,7 @@ import { useAuth } from '@/shared/contexts/useAuth';
 import { LEGAL_ROUTES } from '@/shared/config/legal';
 import { useAccount, useSetHealthConsent } from '../hooks/useAccount';
 import { ConfirmHealthOptOut } from './ConfirmHealthOptOut';
+import { elide } from '@/domain/text/elision';
 
 /**
  * La question posée au client avant qu'il n'entre.
@@ -76,8 +77,8 @@ export const HealthConsentGate = ({
         </Text>
         <Text fontSize="17px" lineHeight="1.5" data-consent-question>
           Après chaque séance, tu pourras dire si tu as mal dormi, si tu as une
-          douleur, ou laisser un mot. Ce sont des données de santé : acceptes-tu
-          que {coach} les lise&nbsp;?
+          douleur, ou laisser un mot. Ce sont des données de santé : acceptes-tu{' '}
+          {elide('que', coach)} les lise&nbsp;?
         </Text>
 
         <chakra.button
