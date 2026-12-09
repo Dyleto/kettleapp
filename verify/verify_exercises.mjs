@@ -118,6 +118,12 @@ const browser = await launch();
     .click({ timeout: 2000 })
     .catch(() => {});
   await settle(p);
+  // Le panneau change d'exercice après l'adresse : bridé par six, il
+  // montrait encore le premier.
+  await p
+    .locator('[data-exercise-panel="ex2"]')
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
   ok(
     'toucher une ligne ouvre sa fiche dans le panneau, et la marque',
     p.url().endsWith('/coach/exercises/ex2') &&
@@ -193,6 +199,22 @@ const browser = await launch();
   const created = (
     await (await fetch(`${API}/api/coach/exercises`)).json()
   ).find((e) => e.name === 'Soulevé de terre');
+  // La fiche s'ouvre et le compte bouge une fois la liste relue : lus juste
+  // après `settle`, la fiche montrait encore l'exercice d'avant quand le
+  // processeur était bridé par six. S'ils ne viennent pas, l'attente rend la
+  // main et l'assertion tombe.
+  if (created)
+    await Promise.all([
+      p
+        .locator(`[data-exercise-panel="${created._id}"]`)
+        .waitFor({ timeout: 8000 })
+        .catch(() => {}),
+      p
+        .locator('[data-exercise-count]')
+        .filter({ hasText: `${served.length + 1} exercices` })
+        .waitFor({ timeout: 8000 })
+        .catch(() => {}),
+    ]);
   ok(
     'Entrée le crée, ouvre sa fiche et vide le champ',
     !!created &&
@@ -262,6 +284,12 @@ const browser = await launch();
   const ctx = await browser.newContext(WIDE);
   const p = await open(ctx, '/coach/exercises/ex1');
   const panel = p.locator('[data-exercise-panel]');
+  // La portée vient de sa propre lecture, après la fiche.
+  await panel
+    .locator('[data-exercise-reach]')
+    .filter({ hasText: 'Utilisé dans' })
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
   const reach = await text(panel.locator('[data-exercise-reach]'));
   ok(
     'un exercice utilisé dit sa portée, et pourquoi il ne se supprime pas',
@@ -386,6 +414,12 @@ const browser = await launch();
   const restored = (
     await (await fetch(`${API}/api/coach/exercises`)).json()
   ).find((e) => e.name === 'Corde à sauter');
+  // Même attente que pour la création : la fiche rouverte suit la liste.
+  if (restored)
+    await p
+      .locator(`[data-exercise-panel="${restored._id}"]`)
+      .waitFor({ timeout: 8000 })
+      .catch(() => {});
   ok(
     '  → « Annuler » le remet, consigne et vidéo comprises, et rouvre sa fiche',
     !!restored &&
@@ -435,6 +469,15 @@ const browser = await launch();
     r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.fallback()
   );
   const p = await open(ctx);
+  // L'état vide vient après les formes du chargement : lu juste après
+  // `settle`, la CI, plus lente, n'y trouvait encore que le titre
+  // « Exercices » (reproduit en bridant le processeur par quatre). S'il ne
+  // vient pas, l'attente rend la main et l'assertion tombe.
+  await p
+    .locator('main')
+    .getByText('Ta bibliothèque est vide')
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
   const body = await text(p.locator('main'));
   ok(
     'une bibliothèque vide dit comment la remplir',
