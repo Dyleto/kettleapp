@@ -185,7 +185,7 @@ npm run sabotage:check            # sans navigateur : chaque motif désigne-t-il
 ```
 
 Un cas s'écrit avec le mécanisme qu'il couvre, dans le même commit. Il ne
-se rejoue pas à chaque changement : les 923 demanderaient près de treize heures
+se rejoue pas à chaque changement : les 928 demanderaient près de treize heures
 l'un après l'autre, plus de trois sur quatre copies du dépôt (voir plus haut). Ils se
 rejouent tous en une passe, avant une fusion sur `main`.
 `sabotage:check`, lui, ne coûte qu'une seconde et se lance avant chaque

@@ -100,11 +100,27 @@ const browser = await launch();
     again.replace(/\n+/g, ' | ')
   );
 
-  await p
-    .getByRole('button', { name: /Voir ta dernière séance/ })
-    .click({ timeout: 2000 })
-    .catch(() => {});
+  // Le doigt sur la bulle, et non sur le bouton : « quand je clique sur le
+  // retour du coach, ça ne m'ouvre pas la séance » (retour du terrain). Un
+  // toucher à l'endroit de la bulle, comme le pouce — un clic de Playwright
+  // sur l'élément refuserait ce que le bouton étendu recouvre.
+  const bubble = await p
+    .getByRole('region', { name: 'Ta dernière séance' })
+    .locator('[data-reply]')
+    .boundingBox({ timeout: 3000 })
+    .catch(() => null);
+  if (bubble)
+    await p.touchscreen.tap(
+      bubble.x + bubble.width / 2,
+      bubble.y + bubble.height / 2
+    );
   await settle(p);
+  const opened = await p.getByRole('dialog').count();
+  ok(
+    'toucher la réponse du coach ouvre la séance',
+    !!bubble && opened === 1,
+    `${opened} feuille(s)`
+  );
   const detail = clean(
     await p
       .getByRole('dialog')
@@ -118,6 +134,75 @@ const browser = await launch();
       detail.indexOf('Dur sur la fin') > -1 &&
       detail.indexOf('💪 Bien joué') > detail.indexOf('Dur sur la fin'),
     detail.replace(/\n+/g, ' | ').slice(0, 200)
+  );
+
+  // La barre de la feuille se tire au doigt : de vrais événements tactiles,
+  // ceux d'un téléphone, et non la souris.
+  const cdp = await ctx.newCDPSession(p);
+  const touch = (type, at) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [at],
+    });
+  const handle = () =>
+    p
+      .locator('[role="dialog"] [data-sheet-handle]')
+      .last()
+      .boundingBox({ timeout: 2000 })
+      .catch(() => null);
+  const swipe = async (dy) => {
+    const bar = await handle();
+    if (!bar) return;
+    const from = { x: bar.x + bar.width / 2, y: bar.y + bar.height / 2 };
+    await touch('touchStart', from);
+    for (let i = 1; i <= 10; i++)
+      await touch('touchMove', { x: from.x, y: from.y + (dy * i) / 10 });
+    await touch('touchEnd');
+    await settle(p);
+  };
+
+  // Vingt pixels d'un coup : ni assez loin, ni un coup sec qui compte.
+  await swipe(20);
+  ok(
+    '→ tirée de peu, la feuille revient en place',
+    (await p.getByRole('dialog').count()) === 1 &&
+      (await p
+        .getByRole('dialog')
+        .last()
+        .getAttribute('data-sheet-offset')
+        .catch(() => 'absente')) === null
+  );
+
+  // Un écran bas, pour que la feuille défile : sa barre doit rester en haut,
+  // à portée du doigt, même quand on a lu jusqu'en bas.
+  await p.setViewportSize({ width: 390, height: 460 });
+  const scrolled = await p.evaluate(() => {
+    const sheet = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+    if (!sheet) return null;
+    sheet.scrollTop = sheet.scrollHeight;
+    const bar = sheet.querySelector('[data-sheet-handle]');
+    return {
+      scrolls: sheet.scrollHeight > sheet.clientHeight + 20,
+      gap: Math.round(
+        (bar?.getBoundingClientRect().top ?? -999) -
+          sheet.getBoundingClientRect().top
+      ),
+    };
+  });
+  ok(
+    '→ sa barre reste en haut quand elle défile',
+    !!scrolled && scrolled.scrolls && Math.abs(scrolled.gap) <= 1,
+    JSON.stringify(scrolled)
+  );
+
+  // Ouverte avant le geste, sans quoi « aucune feuille » ne prouverait rien.
+  const before = await p.getByRole('dialog').count();
+  await swipe(240);
+  const after = await p.getByRole('dialog').count();
+  ok(
+    '→ tirée vers le bas par sa barre, elle se ferme',
+    before === 1 && after === 0,
+    `${before} feuille(s) avant, ${after} après`
   );
   await ctx.close();
 }

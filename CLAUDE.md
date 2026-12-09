@@ -126,7 +126,7 @@ laisse croire que l'assertion est creuse alors que rien n'a été cassé.
 
 Les sabotages du banc vivent dans `verify/sabotage/`, un fichier de cas par
 suite. Un cas s'écrit avec le mécanisme qu'il couvre, dans le même commit.
-Il ne se rejoue pas à chaque changement — les 923 prennent plus de trois heures,
+Il ne se rejoue pas à chaque changement — les 928 prennent plus de trois heures,
 répartis sur quatre copies du dépôt (`verify/README.md`) : ils se rejouent
 en une passe complète avant une fusion sur `main`, suite par suite
 (`npm run sabotage -- <suite>`). `npm run sabotage:check` ne lance aucun
@@ -207,7 +207,8 @@ tous :
 - **Les gestes.** Tirer pour recharger relit ce que l'écran montre, et lui
   seul (`PullToRefresh`) ; il vit sur les quatre écrans que la maquette
   prévoit — l'accueil, le programme, Progrès et « À lire » —, ceux dont le
-  contenu change par l'autre.
+  contenu change par l'autre. Une feuille se ferme en la tirant par sa
+  barre (`Sheet`), sauf celle qui pose une question.
 - **La nouvelle version** attend ce qui n'est pas encore enregistré
   (`useUnsavedWork`), et ne coupe jamais une séance en cours.
 

@@ -84,8 +84,8 @@ export default {
       edits: [
         {
           file: 'src/kit/Sheet.tsx',
-          from: '      animation="sheetRise 380ms cubic-bezier(0.22, 1, 0.36, 1)"\n      _motionReduce={{ animation: \'none\' }}',
-          to: '      animation="sheetRise 380ms cubic-bezier(0.22, 1, 0.36, 1)"',
+          from: '        animation="sheetRise 380ms cubic-bezier(0.22, 1, 0.36, 1)"\n        _motionReduce={{ animation: \'none\' }}',
+          to: '        animation="sheetRise 380ms cubic-bezier(0.22, 1, 0.36, 1)"',
         },
       ],
       falls: ['la feuille apparaît sans monter'],

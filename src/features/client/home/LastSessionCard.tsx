@@ -29,7 +29,10 @@ import { sessionName } from '@/domain/session/name';
  * les yeux de celui qu'elle prévient.
  *
  * La bulle est sous le bouton et non dedans : le bouton porte son propre
- * nom, et un lecteur d'écran n'aurait jamais lu la réponse.
+ * nom, et un lecteur d'écran n'aurait jamais lu la réponse. Mais c'est elle
+ * qu'on touche — « quand je clique sur le retour du coach, ça ne m'ouvre pas
+ * la séance » (retour du terrain) : le bouton s'étend donc à toute la carte
+ * par son `::after`, et la bulle reste lue hors de lui.
  */
 export const LastSessionCard = ({
   completed,
@@ -58,7 +61,14 @@ export const LastSessionCard = ({
     markRead(completed._id);
   }, [completed, markRead]);
   return (
-    <Card label="Ta dernière séance" gap="10px" p={0}>
+    <Card
+      label="Ta dernière séance"
+      gap="10px"
+      p={0}
+      position="relative"
+      _hover={{ bg: 'whiteAlpha.50' }}
+      data-last-session
+    >
       <Box
         as="button"
         textAlign="left"
@@ -66,7 +76,12 @@ export const LastSessionCard = ({
         borderRadius="card"
         aria-label={`Voir ta dernière séance — ${day}, ${title}`}
         onClick={onOpen}
-        _hover={{ bg: 'whiteAlpha.50' }}
+        _after={{
+          content: '""',
+          position: 'absolute',
+          inset: 0,
+          borderRadius: 'card',
+        }}
       >
         <HStack gap={2} align="center">
           <Text fontWeight="bold" lineClamp={1}>

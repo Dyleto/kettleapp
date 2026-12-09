@@ -15,6 +15,13 @@ export default {
         'la réponse en bulle, réaction comprise, à la place de « pas encore lue »',
         'à la visite suivante, la bulle reste, sans « Nouveau »',
         'la plus récente en bulle, avec « Nouveau »',
+        // Sans bulle, rien à toucher : la séance ne s'ouvre pas, et la
+        // feuille qu'on tire ensuite n'est pas là.
+        'toucher la réponse du coach ouvre la séance',
+        'dans le détail de la séance, la même bulle, sous son mot',
+        '→ tirée de peu, la feuille revient en place',
+        '→ sa barre reste en haut quand elle défile',
+        '→ tirée vers le bas par sa barre, elle se ferme',
       ],
     },
     {
@@ -130,6 +137,74 @@ export default {
       falls: [
         'le coach voit ses réponses dans le détail, sans les marquer lues',
       ],
+    },
+    {
+      name: 'la bulle du coach redevient inerte',
+      edits: [
+        {
+          file: 'src/features/client/home/LastSessionCard.tsx',
+          from: "          content: '\"\"',\n          position: 'absolute',",
+          to: "          content: 'none',\n          position: 'absolute',",
+        },
+      ],
+      // Sans feuille ouverte, rien de ce qui suit ne se lit.
+      falls: [
+        'toucher la réponse du coach ouvre la séance',
+        'dans le détail de la séance, la même bulle, sous son mot',
+        '→ tirée de peu, la feuille revient en place',
+        '→ sa barre reste en haut quand elle défile',
+        '→ tirée vers le bas par sa barre, elle se ferme',
+      ],
+    },
+    {
+      name: 'la barre ne se tire plus',
+      edits: [
+        { file: 'src/kit/Sheet.tsx', from: '          {...handle}\n', to: '' },
+      ],
+      falls: ['→ tirée vers le bas par sa barre, elle se ferme'],
+    },
+    {
+      name: 'le moindre glissement ferme la feuille',
+      edits: [
+        {
+          file: 'src/kit/sheetDrag.ts',
+          from: '  return far || flick;',
+          to: '  return true;',
+        },
+      ],
+      // Fermée dès le petit glissement, il n'y a plus de feuille à faire
+      // défiler ni à tirer.
+      falls: [
+        '→ tirée de peu, la feuille revient en place',
+        '→ sa barre reste en haut quand elle défile',
+        '→ tirée vers le bas par sa barre, elle se ferme',
+      ],
+    },
+    {
+      name: 'la barre défile avec la feuille',
+      edits: [
+        {
+          file: 'src/kit/Sheet.tsx',
+          from: '          position="sticky"\n',
+          to: '',
+        },
+      ],
+      // Partie avec le contenu, la barre est hors d'atteinte du doigt.
+      falls: [
+        '→ sa barre reste en haut quand elle défile',
+        '→ tirée vers le bas par sa barre, elle se ferme',
+      ],
+    },
+    {
+      name: 'le navigateur garde le geste pour lui',
+      edits: [
+        {
+          file: 'src/kit/Sheet.tsx',
+          from: '          touchAction="none"\n',
+          to: '',
+        },
+      ],
+      falls: ['→ tirée vers le bas par sa barre, elle se ferme'],
     },
   ],
 };
