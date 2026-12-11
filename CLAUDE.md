@@ -212,6 +212,18 @@ tous :
 - **La nouvelle version** attend ce qui n'est pas encore enregistré
   (`useUnsavedWork`), et ne coupe jamais une séance en cours.
 
+## L'Office
+
+`/need` fait passer un besoin par l'Office : un agent par poste — cadrage en
+réunion, maquette, plan technique, dev, tests, relecture —, chacun avec son
+modèle et son effort (`.claude/agents/`), et un dossier par besoin
+(`docs/office/needs/`) par lequel ils se passent le travail. L'Office livre
+une demande de fusion sur `develop` ; il ne fusionne jamais, et s'arrête pour
+les validations. Voir `docs/office/README.md`.
+
+Les agents suivent ce fichier : il reste la référence, et une règle ajoutée
+ici vaut pour eux sans qu'on retouche leurs consignes.
+
 ## Le banc d'essai
 
 `verify/` mène l'application dans un vrai navigateur et lit ce qu'elle affiche.
