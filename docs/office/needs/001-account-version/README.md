@@ -5,7 +5,7 @@
 | Type | `ajustement` |
 | Route | Accueil → Salle de réunion → Studio → Bureau d'études → Atelier → Labo → Relecture → Quai |
 | Branche | `need/001-account-version` |
-| Statut | en cours (Relecture) |
+| Statut | en cours (Quai) |
 
 ## Le besoin, tel que dit
 
@@ -624,8 +624,18 @@ Aucun échec ne touche « Mon compte ». Non élucidé : quelle lecture, dans la
 
 ## Relecture
 
-Chaque remarque, son fichier, sa ligne, **à corriger** ou **à discuter**.
-Le verdict.
+**Premier tour** (`reviewer`, Opus) — `VERDICT: à reprendre`. Le code tient les cinq critères ; aucune assertion creuse.
+
+- **à corriger** · `docs/maquette.html` ~685 : la ligne « Version » manquait. Corrigé (fdf5f78).
+- **à corriger** · `verify/sabotage/cases/account.mjs:113`, `verify/verify_account.mjs:67-68` : deux commentaires décrivaient un sabotage qui lève. Corrigés.
+- **à discuter** · `vite.config.ts` reformaté en entier. Corrigé : 7 lignes de diff.
+- **à discuter** · `pastRetries` dupliqué. Déplacé dans `verify/common.mjs`.
+- **à discuter** · statut du dossier. Corrigé.
+- **à discuter, non repris** · trois corrections du banc hors besoin (`verify_clientreply`, `verify_voice`, `verify_layout`) ; `verify_layout` tombe encore à une passe bridée, sans preuve que la correction répare ce qu'elle vise.
+- **à discuter, non repris** · cas et mécanisme dans des commits séparés (découpage Atelier/Labo) : à écraser à la fusion si le responsable le veut.
+- **Banc bridé ×2** : acceptable pour ce besoin, mais « sans rapport » est une conclusion, pas une mesure. Il manque une passe bridée complète sur `develop` : suivi à part.
+
+**Second tour** — `VERDICT: approuvé`, 0 à corriger, 1 à discuter (les remarques de la Relecture ne laissaient pas de trace dans le dossier ; faite ici).
 
 ## Quai
 
@@ -653,6 +663,9 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 | Bureau d'études | `architect` | Opus | 133 855 | 8 min |
 | Atelier | `developer` | Sonnet | 51 290 | 1 min 35 s |
 | Labo | `tester` | Sonnet | 110 248 | 2 h 25 min (banc, trois passes bridées) |
+| Relecture 1 | `reviewer` | Opus | 79 512 | 3 min 28 s |
+| Reprise | `developer` | Sonnet | 49 765 | 44 min |
+| Relecture 2 | `reviewer` | Opus | 43 853 | 2 min 17 s |
 
 ## Journal
 
@@ -666,3 +679,4 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 - 2026-12-12 · Bureau d'études · plan écrit, RISQUE: non, pas de validation demandée ; à vérifier au Quai : Vercel expose ses variables système au build.
 - 2026-12-12 · Atelier · code, 12 cas Vitest, contrôles verts (commit 371880d).
 - 2026-12-12 · Labo · 10 assertions `verify_account`, 1 `verify_a11y`, onze sabotages ; banc non bridé vert (69 suites, 10 min 52 s) ; bridé ×2, trois passes avec des échecs différents sans lien avec « Mon compte », non diagnostiqués ; trois défauts du banc corrigés (`verify_clientreply`, `verify_voice`, `verify_layout`).
+- 2026-12-12 · Relecture · premier tour : à reprendre (2 à corriger, 5 à discuter) ; reprise par `developer` (fdf5f78) ; second tour : approuvé.
