@@ -87,6 +87,13 @@ const browser = await launch();
   const p = await signIn(ctx);
   await p.goto(`${BASE}/client`, { waitUntil: 'domcontentloaded' });
   await settle(p);
+  // La barre d'onglets se monte après l'authentification : lue juste après
+  // `settle`, elle était vide quand le banc tourne à quatre files.
+  await p
+    .locator('nav a')
+    .first()
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
 
   const labels = await navLabels(p);
   ok(
