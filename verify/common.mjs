@@ -361,6 +361,41 @@ export const failureCount = () => failures;
 export const clean = (t) => (t ?? '').replace(/[\u00A0\u202F\u2009]/g, ' ');
 
 /**
+ * La version posée par le banc : un identifiant et un instant fixes.
+ *
+ * L'instant n'est pas celui de Vitest et ne tombe jamais un jour où le banc
+ * tourne : un sabotage qui lirait `Date.now()` passerait sinon pour vert.
+ * Ligne attendue : « Version · 3 novembre à 9 h 07 · 3f9a1c2 » (heure
+ * d'hiver à Paris ; 3 h 07 à New York).
+ */
+export const BUILD = {
+  sha: '3f9a1c2d4b6e8f0a1c3e5b7d9f2a4c6e8b0d1f3a',
+  builtAt: '2026-11-03T08:07:00.000Z',
+};
+
+/**
+ * Pose la version de l'application dans un contexte, sans second front.
+ *
+ * Un seul module porte la constante injectée au build
+ * (`src/shared/config/build.ts`) : on le remplace à la route. Un second
+ * `vite` aurait demandé que le serveur d'essai admette son origine, qu'il
+ * partage ou duplique `node_modules/.vite`, et coûté un démarrage à froid
+ * par suite. `stamp: null` ne pose aucune route : c'est le vrai chemin
+ * (`define`, puis `null`) qui répond « Version locale ». Pointé sur un
+ * paquet construit, le module n'existe pas et la route ne mord pas : les
+ * assertions qui comparent à la valeur posée tombent, jamais de faux vert.
+ */
+export const stubBuild = async (ctx, stamp = BUILD) => {
+  if (!stamp) return;
+  await ctx.route(/\/src\/shared\/config\/build\.ts(\?.*)?$/, (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `export const BUILD_STAMP = ${JSON.stringify(stamp)};`,
+    })
+  );
+};
+
+/**
  * Les cartes de bienvenue, déjà vues sur cet appareil (F8b).
  *
  * À part de `signIn` pour les suites qui se connectent elles-mêmes — celle

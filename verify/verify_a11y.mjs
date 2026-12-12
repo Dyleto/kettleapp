@@ -24,6 +24,7 @@ import {
   failureCount,
   signIn,
   settle,
+  stubBuild,
 } from './common.mjs';
 
 const CLIENT = '507f1f77bcf86cd799439012';
@@ -69,6 +70,8 @@ const SCREENS = [
 const browser = await launch();
 const open = async (options, path) => {
   const ctx = await browser.newContext(options);
+  // La plus longue ligne réelle à 320 px, et non « Version locale ».
+  await stubBuild(ctx);
   await ctx.route(/\/api\/coach\/clients(\?|$)/, (r) =>
     r.fulfill({ json: ROSTER })
   );
@@ -287,6 +290,33 @@ const contrast = (locator) =>
     'aucun écran ne défile de côté à 320 px de large',
     wide.length === 0,
     wide.join(' · ') || 'tous tiennent'
+  );
+
+  // La ligne de version est le plus long texte de « Mon compte » : posée,
+  // elle doit tenir dans les 320 px, et exister pour que le vert dise quelque
+  // chose.
+  const account = [];
+  for (const path of ['/client/account', '/coach/account']) {
+    const { ctx, p } = await open(NARROW, path);
+    const measure = await p.evaluate(() => {
+      const note = document.querySelector('[data-account-version]');
+      return {
+        present: !!note,
+        page: document.documentElement.scrollWidth,
+        right: note ? note.getBoundingClientRect().right : null,
+      };
+    });
+    account.push(
+      measure.present && measure.page <= 320 && measure.right <= 320
+        ? null
+        : `${path} : ${measure.present ? `${measure.page} px, bord ${measure.right}` : 'ligne absente'}`
+    );
+    await ctx.close();
+  }
+  ok(
+    'à 320 px, Mon compte n’a aucun débordement horizontal',
+    account.every((a) => a === null),
+    account.filter(Boolean).join(' · ') || 'client et coach tiennent'
   );
 
   // La carte d'un modèle ne débordait pas de l'écran, mais de sa colonne :

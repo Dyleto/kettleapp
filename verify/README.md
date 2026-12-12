@@ -132,6 +132,18 @@ guidée, lire l'écran. Quatre pièges méritent d'être connus :
   fois pendant la conversion, sur « trois secondes d'attente ne mordent pas
   sur le tour ».
 
+**La version posée par route.** « Mon compte » dit quelle version tourne, et
+le banc doit en connaître la valeur : `stubBuild(ctx)` (`common.mjs`) remplace
+par une route le seul module qui porte la constante du build
+(`src/shared/config/build.ts`), avec `BUILD`, un identifiant et un instant
+fixes. Il ne lance pas un second `vite` : un second front aurait son origine à
+faire admettre par le serveur d'essai, un `node_modules/.vite` à partager ou
+dupliquer, et un démarrage à froid par suite. `stubBuild(ctx, null)` ne pose
+rien : le front du banc, sans `VERCEL_GIT_COMMIT_SHA`, répond « Version
+locale » par le vrai chemin. Limite : pointé par `KETTLE_BASE` sur un paquet
+construit, le module n'existe pas et la route ne mord pas ; les assertions de
+version tombent alors, elles ne passent jamais à tort.
+
 Quatre autres pièges sont venus avec les derniers écrans :
 
 - **Une animation ne se lit pas à l'écran** : elle a fini avant qu'on la

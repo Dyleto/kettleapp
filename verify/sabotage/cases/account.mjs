@@ -19,11 +19,147 @@ const DELETE =
   '→ « Supprimer définitivement » supprime, et ramène à la connexion';
 const NO_COACH =
   'sans coach : « Aucun coach pour l’instant », et de quoi coller une invitation';
+const V1 =
+  'Mon compte du client montre la ligne « Version » avec la date et l’identifiant posés';
+const V2 = '→ Mon compte du coach montre la même ligne, au même libellé';
+const V3 =
+  'deux chargements de Mon compte, l’horloge avancée d’une heure entre les deux, montrent la même ligne';
+const V4 =
+  'un appareil réglé sur New York montre la même heure qu’un appareil à Paris';
+const V5 = 'le résumé du compte en panne, la ligne reste à l’écran';
+const V6 = 'hors ligne, la ligne reste à l’écran';
+const V7 =
+  'lancé sans identifiant de déploiement, la ligne dit « Version locale », sans chiffre ni identifiant';
+const V8 = 'la ligne vient après « Supprimer mon compte »';
+const V9 = 'sa couleur est celle de l’adresse sous le nom';
+const V10 =
+  'son nom accessible est la chaîne entière, libellé, date et identifiant';
+const VERSION = 'src/domain/account/version.ts';
+const NOTE = 'src/features/account/components/VersionNote.tsx';
+const LINE = '    {versionLine(BUILD_STAMP)}';
 const WIDE = 'sur grand écran, une colonne de 640 px';
 
 export default {
   suite: 'verify_account.mjs',
   cases: [
+    {
+      name: 'la version porte un autre libellé côté coach',
+      edits: [
+        {
+          file: NOTE,
+          from: LINE,
+          to: "    {location.pathname.startsWith('/coach') ? versionLine(BUILD_STAMP).replace('Version', 'Build') : versionLine(BUILD_STAMP)}",
+        },
+      ],
+      falls: [V2],
+    },
+    {
+      name: 'l’identifiant de la version est tronqué à six caractères',
+      edits: [
+        {
+          file: VERSION,
+          from: 'stamp.sha.slice(0, 7)',
+          to: 'stamp.sha.slice(0, 6)',
+        },
+      ],
+      falls: [V1, V2],
+    },
+    {
+      name: 'l’identifiant vient avant la date',
+      edits: [
+        {
+          file: VERSION,
+          from: '`Version · ${buildMoment(stamp.builtAt)} · ${stamp.sha.slice(0, 7)}`',
+          to: '`Version · ${stamp.sha.slice(0, 7)} · ${buildMoment(stamp.builtAt)}`',
+        },
+      ],
+      falls: [V1, V2],
+    },
+    {
+      // Les deux premières lisent la date exacte : elles tombent à raison.
+      name: 'la date de la version est lue à l’heure du rendu',
+      edits: [
+        {
+          file: NOTE,
+          from: LINE,
+          to: '    {versionLine(BUILD_STAMP && { ...BUILD_STAMP, builtAt: new Date().toISOString() })}',
+        },
+      ],
+      falls: [V1, V2, V3],
+    },
+    {
+      name: 'la date de la version suit le fuseau de l’appareil',
+      edits: [
+        {
+          file: VERSION,
+          from: "  timeZone: 'Europe/Paris',\n",
+          to: '',
+        },
+      ],
+      falls: [V4],
+    },
+    {
+      name: 'la ligne de version disparaît avec le résumé du compte',
+      edits: [
+        {
+          file: PAGE,
+          from: '        <VersionNote />\n',
+          to: '        {data && <VersionNote />}\n',
+        },
+      ],
+      falls: [V5, V6],
+    },
+    {
+      // Seul le contexte sans valeur lève : les autres posent une valeur.
+      name: 'sans identifiant de déploiement, la ligne n’a pas de repli',
+      edits: [
+        {
+          file: VERSION,
+          from: "  if (!stamp) return 'Version locale';\n",
+          to: "  if (!stamp) return '';\n",
+        },
+      ],
+      falls: [V7],
+    },
+    {
+      name: 'la ligne de version passe au-dessus de « Se déconnecter »',
+      edits: [
+        {
+          file: PAGE,
+          from: '        <VersionNote />\n      </VStack>',
+          to: '      </VStack>',
+        },
+        {
+          file: PAGE,
+          from: "        {/* Elle n'était que dans le menu du compte",
+          to: "        <VersionNote />\n        {/* Elle n'était que dans le menu du compte",
+        },
+      ],
+      falls: [V8],
+    },
+    {
+      name: 'la ligne de version prend la couleur du texte courant',
+      edits: [
+        {
+          file: NOTE,
+          from: '    color="fg.muted"',
+          to: '    color="fg"',
+        },
+      ],
+      falls: [V9],
+    },
+    {
+      // L'écran ne change pas : seul le lecteur d'écran perd l'identifiant.
+      name: 'l’identifiant de la version est caché au lecteur d’écran',
+      edits: [
+        {
+          file: NOTE,
+          from: LINE,
+          to: '    {versionLine(BUILD_STAMP).slice(0, -10)}\n    <span aria-hidden="true">{versionLine(BUILD_STAMP).slice(-10)}</span>',
+        },
+      ],
+      falls: [V10],
+    },
     {
       name: 'l’identité ne dit plus d’où elle vient',
       edits: [

@@ -3,6 +3,12 @@
  * données de santé, les réglages de la séance, la copie des données, la
  * déconnexion sur l'écran, et la suppression qui attend le mot.
  *
+ * La version (besoin 001) : la ligne en pied d'écran. Le banc la pose par
+ * route (`stubBuild`) : un module remplacé, pas un second front. Limite :
+ * pointé sur un paquet construit, le module n'existe pas, la route ne mord
+ * pas et les assertions de version tombent bruyamment, jamais en faux vert.
+ * Hors de « Version locale », la valeur posée est toujours la même.
+ *
  * Le serveur d'essai sert un compte à deux rôles — client de Julie, coach
  * de sept clients — : chaque espace doit n'en montrer qu'un. Les écritures
  * (partage, suppression) sont reçues par la suite, qui lit ce qui part.
@@ -10,6 +16,7 @@
 import {
   API,
   BASE,
+  BUILD,
   MOBILE,
   launch,
   ok,
@@ -17,9 +24,14 @@ import {
   signIn,
   settle,
   clean,
+  stubBuild,
 } from './common.mjs';
 
 const WIDE = { viewport: { width: 1440, height: 1000 } };
+/** Les contextes de version fixent leur fuseau ; les autres, non : leurs
+ * dates se lisent dans celui de la machine. */
+const IN = (timezoneId) => ({ ...MOBILE, timezoneId });
+const PARIS = IN('Europe/Paris');
 const summary = await (await fetch(`${API}/api/account`)).json();
 const DONE = summary.asClient.completedCount;
 const HEALTH = summary.asClient.healthDataCount;
@@ -40,10 +52,22 @@ const paragraphs = (locator) =>
 /** L'écran, ouvert d'un espace ; les écritures reçues, dans l'ordre. */
 const open = async (
   browser,
-  { path = '/client/account', context = MOBILE, account } = {}
+  {
+    path = '/client/account',
+    context = MOBILE,
+    account,
+    stamp = BUILD,
+    at,
+    go = true,
+    prepare,
+  } = {}
 ) => {
   const ctx = await browser.newContext(context);
   const sent = [];
+  // Toutes les ouvertures passent par `stubBuild` : sans cela, le sabotage
+  // du repli ferait planter tous les écrans de la suite.
+  await stubBuild(ctx, stamp);
+  if (at) await ctx.clock.setFixedTime(at);
   await ctx.route(/\/api\/client\/health-consent$/, (r) => {
     const { granted } = r.request().postDataJSON();
     sent.push(`partage ${granted}`);
@@ -68,9 +92,13 @@ const open = async (
     sent.push('déconnexion');
     return r.fulfill({ json: { message: 'Déconnecté' } });
   });
+  // Après les routes d'ici : la dernière posée passe la première.
+  if (prepare) await prepare(ctx);
   const p = await signIn(ctx);
-  await p.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
-  await settle(p);
+  if (go) {
+    await p.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
+    await settle(p);
+  }
   return { ctx, p, sent };
 };
 
@@ -244,6 +272,216 @@ const browser = await launch();
     box ? `${Math.round(box.width)} px` : 'aucune colonne'
   );
   await ctx.close();
+}
+
+{
+  console.log('\n── la version');
+  const note = (p) => p.locator('[data-account-version]');
+  /** La ligne telle qu'on la lit, ou vide si elle manque. */
+  const line = (p) => text(note(p));
+  const SET = 'Version · 3 novembre à 9 h 07 · 3f9a1c2';
+  const pastRetries = async (p) => {
+    for (let i = 0; i < 4; i++) {
+      await p.clock.fastForward(4_000);
+      if (await p.locator('[data-zone-failure]').count()) break;
+      await settle(p);
+    }
+    await p
+      .locator('[data-zone-failure]')
+      .first()
+      .waitFor({ timeout: 3000 })
+      .catch(() => {});
+  };
+
+  {
+    const { ctx, p } = await open(browser, { context: PARIS });
+    const shown = await line(p);
+    ok(
+      'Mon compte du client montre la ligne « Version » avec la date et l’identifiant posés',
+      shown === SET,
+      shown
+    );
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, {
+      context: PARIS,
+      path: '/coach/account',
+    });
+    const shown = await line(p);
+    ok(
+      '→ Mon compte du coach montre la même ligne, au même libellé',
+      shown === SET,
+      shown
+    );
+    await ctx.close();
+  }
+
+  {
+    const lines = [];
+    const nows = [];
+    for (const at of ['2026-12-14T09:00:00Z', '2026-12-14T10:00:00Z']) {
+      const { ctx, p } = await open(browser, { context: PARIS, at });
+      nows.push(await p.evaluate(() => Date.now()));
+      lines.push(await line(p));
+      await ctx.close();
+    }
+    ok(
+      'deux chargements de Mon compte, l’horloge avancée d’une heure entre les deux, montrent la même ligne',
+      nows[0] === Date.parse('2026-12-14T09:00:00Z') &&
+        nows[1] === Date.parse('2026-12-14T10:00:00Z') &&
+        lines[0] !== '' &&
+        lines[0] === lines[1] &&
+        lines[0].startsWith('Version · '),
+      `${lines[0]} · ${lines[1]}`
+    );
+  }
+  {
+    const at = '2026-12-14T09:00:00Z';
+    const lines = [];
+    let zone = '';
+    for (const timezoneId of ['Europe/Paris', 'America/New_York']) {
+      const { ctx, p } = await open(browser, { context: IN(timezoneId), at });
+      if (timezoneId !== 'Europe/Paris')
+        zone = await p.evaluate(
+          () => Intl.DateTimeFormat().resolvedOptions().timeZone
+        );
+      lines.push(await line(p));
+      await ctx.close();
+    }
+    ok(
+      'un appareil réglé sur New York montre la même heure qu’un appareil à Paris',
+      zone === 'America/New_York' &&
+        lines[0] !== '' &&
+        lines[0] === lines[1] &&
+        lines[0].startsWith('Version · '),
+      `${zone} · ${lines[0]} · ${lines[1]}`
+    );
+  }
+
+  {
+    const { ctx, p } = await open(browser, {
+      context: PARIS,
+      go: false,
+      prepare: (c) =>
+        c.route(/\/api\/account$/, (r) =>
+          r.request().method() === 'GET'
+            ? r.fulfill({ status: 500, json: { message: 'Panne' } })
+            : r.fallback()
+        ),
+    });
+    await p.clock.install();
+    await p.goto(`${BASE}/client/account`, { waitUntil: 'domcontentloaded' });
+    await pastRetries(p);
+    const shown = await line(p);
+    ok(
+      'le résumé du compte en panne, la ligne reste à l’écran',
+      (await p.locator('[data-zone-failure]').count()) > 0 &&
+        shown.startsWith('Version · '),
+      shown
+    );
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, { context: PARIS, path: '/client' });
+    const reads = [];
+    ctx.on('request', (r) => {
+      if (/\/api\/account$/.test(r.url())) reads.push(r.url());
+    });
+    await p.evaluate(() => window.dispatchEvent(new Event('offline')));
+    await p
+      .getByRole('button', { name: /^Menu du compte/ })
+      .first()
+      .click({ timeout: 2000 })
+      .catch(() => {});
+    await p
+      .getByRole('dialog', { name: 'Menu du compte' })
+      .getByRole('button', { name: 'Mon compte' })
+      .click({ timeout: 2000 })
+      .catch(() => {});
+    await p
+      .locator('[data-zone-failure]')
+      .first()
+      .waitFor({ timeout: 4000 })
+      .catch(() => {});
+    await settle(p);
+    const shown = await line(p);
+    ok(
+      'hors ligne, la ligne reste à l’écran',
+      reads.length === 0 &&
+        (await p.locator('[data-zone-failure]').count()) > 0 &&
+        shown.startsWith('Version · '),
+      `${reads.length} requête(s) · ${shown}`
+    );
+    await ctx.close();
+  }
+
+  {
+    const { ctx, p } = await open(browser, { context: PARIS, stamp: null });
+    const shown = await line(p);
+    ok(
+      'lancé sans identifiant de déploiement, la ligne dit « Version locale », sans chiffre ni identifiant',
+      shown === 'Version locale' && !/\d/.test(shown),
+      shown
+    );
+    await ctx.close();
+  }
+
+  {
+    const { ctx, p } = await open(browser, { context: PARIS });
+    const order = await p
+      .getByRole('button', { name: 'Supprimer mon compte' })
+      .evaluate(
+        (button) =>
+          document
+            .querySelector('[data-account-version]')
+            ?.compareDocumentPosition(button) ?? 0
+      )
+      .catch(() => 0);
+    // Le bouton précède la ligne : il porte la marque « précède ».
+    ok(
+      'la ligne vient après « Supprimer mon compte »',
+      (await note(p).count()) === 1 && (order & 2) !== 0,
+      String(order)
+    );
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, { context: PARIS });
+    const colors = await p.evaluate(() => {
+      const version = document.querySelector('[data-account-version]');
+      const address = [
+        ...document.querySelectorAll('[data-account-identity] p'),
+      ].find((el) => el.innerText.includes('compte Google'));
+      return [
+        version ? getComputedStyle(version).color : '',
+        address ? getComputedStyle(address).color : '',
+      ];
+    });
+    ok(
+      'sa couleur est celle de l’adresse sous le nom',
+      colors[0] !== '' && colors[0] === colors[1],
+      colors.join(' · ')
+    );
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser, { context: PARIS });
+    const tree = clean(
+      await note(p)
+        .ariaSnapshot({ timeout: 2000 })
+        .catch(() => '')
+    )
+      .replace(/^- paragraph: /, '')
+      .trim();
+    const shown = await line(p);
+    ok(
+      'son nom accessible est la chaîne entière, libellé, date et identifiant',
+      tree !== '' && tree === shown && tree.startsWith('Version · '),
+      `${tree} · ${shown}`
+    );
+    await ctx.close();
+  }
 }
 
 await browser.close();
