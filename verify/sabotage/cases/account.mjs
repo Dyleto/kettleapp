@@ -110,7 +110,9 @@ export default {
       falls: [V5, V6],
     },
     {
-      // Seul le contexte sans valeur lève : les autres posent une valeur.
+      // Ce cas ne lève pas : il rend une chaîne vide. Toutes les ouvertures
+      // servent la valeur posée par `stubBuild`, donc seule V7, qui lit le
+      // chemin réel sans valeur posée, atteint ce repli.
       name: 'sans identifiant de déploiement, la ligne n’a pas de repli',
       edits: [
         {

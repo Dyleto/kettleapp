@@ -24,6 +24,7 @@ import {
   signIn,
   settle,
   clean,
+  pastRetries,
   stubBuild,
 } from './common.mjs';
 
@@ -64,8 +65,10 @@ const open = async (
 ) => {
   const ctx = await browser.newContext(context);
   const sent = [];
-  // Toutes les ouvertures passent par `stubBuild` : sans cela, le sabotage
-  // du repli ferait planter tous les écrans de la suite.
+  // Toutes les ouvertures passent par `stubBuild` et servent donc la valeur
+  // posée : le repli sans identifiant n'est jamais atteint par elles, et seule
+  // V7 lit le chemin réel. Sans cela, les autres écrans dépendraient du
+  // contexte de construction de la machine qui lance le banc.
   await stubBuild(ctx, stamp);
   if (at) await ctx.clock.setFixedTime(at);
   await ctx.route(/\/api\/client\/health-consent$/, (r) => {
@@ -280,18 +283,6 @@ const browser = await launch();
   /** La ligne telle qu'on la lit, ou vide si elle manque. */
   const line = (p) => text(note(p));
   const SET = 'Version · 3 novembre à 9 h 07 · 3f9a1c2';
-  const pastRetries = async (p) => {
-    for (let i = 0; i < 4; i++) {
-      await p.clock.fastForward(4_000);
-      if (await p.locator('[data-zone-failure]').count()) break;
-      await settle(p);
-    }
-    await p
-      .locator('[data-zone-failure]')
-      .first()
-      .waitFor({ timeout: 3000 })
-      .catch(() => {});
-  };
 
   {
     const { ctx, p } = await open(browser, { context: PARIS });

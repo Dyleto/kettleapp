@@ -5,7 +5,7 @@
 | Type | `ajustement` |
 | Route | Accueil → Salle de réunion → Studio → Bureau d'études → Atelier → Labo → Relecture → Quai |
 | Branche | `need/001-account-version` |
-| Statut | en cours (Atelier) |
+| Statut | en cours (Relecture) |
 
 ## Le besoin, tel que dit
 

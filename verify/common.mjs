@@ -361,6 +361,26 @@ export const failureCount = () => failures;
 export const clean = (t) => (t ?? '').replace(/[\u00A0\u202F\u2009]/g, ' ');
 
 /**
+ * Laisse passer les trois nouvelles tentatives, puis attend la panne d'une zone.
+ *
+ * Commun à `zones` et `account` : deux copies divergeraient, et une attente
+ * trop courte donne un faux vert sur « la lecture échoue et le reste demeure ».
+ * `scope` borne la recherche quand l'écran porte plusieurs zones.
+ */
+export const pastRetries = async (p, scope = p) => {
+  const failure = scope.locator('[data-zone-failure]');
+  for (let i = 0; i < 4; i++) {
+    await p.clock.fastForward(4_000);
+    if (await failure.count()) break;
+    await settle(p);
+  }
+  await failure
+    .first()
+    .waitFor({ timeout: 3000 })
+    .catch(() => {});
+};
+
+/**
  * La version posée par le banc : un identifiant et un instant fixes.
  *
  * L'instant n'est pas celui de Vitest et ne tombe jamais un jour où le banc
