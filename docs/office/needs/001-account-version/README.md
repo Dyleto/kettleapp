@@ -650,7 +650,9 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 | Salle de réunion | `client-voice` | Sonnet | 24 980 | 15 s |
 | Salle de réunion | `product` (synthèse) | Opus | 79 091 | 1 min 57 s |
 | Studio | `designer` | Sonnet | 48 672 | 50 s |
-| Bureau d'études | `architect` | Opus | (non relevé) | (non relevé) |
+| Bureau d'études | `architect` | Opus | 133 855 | 8 min |
+| Atelier | `developer` | Sonnet | 51 290 | 1 min 35 s |
+| Labo | `tester` | Sonnet | 110 248 | 2 h 25 min (banc, trois passes bridées) |
 
 ## Journal
 
@@ -662,3 +664,5 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 - 2026-12-12 · Studio · deux variantes (A : note de pied de page ; B : ligne de carte), captures téléphone et grand écran ; B recommandée.
 - 2026-12-12 · Studio · variante A retenue par le responsable (note de pied de page).
 - 2026-12-12 · Bureau d'études · plan écrit, RISQUE: non, pas de validation demandée ; à vérifier au Quai : Vercel expose ses variables système au build.
+- 2026-12-12 · Atelier · code, 12 cas Vitest, contrôles verts (commit 371880d).
+- 2026-12-12 · Labo · 10 assertions `verify_account`, 1 `verify_a11y`, onze sabotages ; banc non bridé vert (69 suites, 10 min 52 s) ; bridé ×2, trois passes avec des échecs différents sans lien avec « Mon compte », non diagnostiqués ; trois défauts du banc corrigés (`verify_clientreply`, `verify_voice`, `verify_layout`).
