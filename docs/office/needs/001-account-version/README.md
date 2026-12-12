@@ -5,7 +5,7 @@
 | Type | `ajustement` |
 | Route | Accueil → Salle de réunion → Studio → Bureau d'études → Atelier → Labo → Relecture → Quai |
 | Branche | `need/001-account-version` |
-| Statut | en cours (Studio) |
+| Statut | en attente de validation (maquette) |
 
 ## Le besoin, tel que dit
 
@@ -240,6 +240,34 @@ Les remarques de chaque voix, et ce que Produit en a fait.
 Les deux variantes, ce que chacune choisit, la recommandation, et la variante
 retenue.
 
+Captures : `maquette-a-telephone.png`, `maquette-a-grand.png`,
+`maquette-b-telephone.png`, `maquette-b-grand.png` (pages `maquette-a.html`
+et `maquette-b.html`, avec la « version locale » et un cadre à 320 px).
+Dans les deux, la ligne vient après « Supprimer mon compte », en `fg.muted`,
+sans bordure d'action : ce n'est pas une ligne qui mène quelque part.
+
+**A — une note de pied de page.** Une seule ligne de texte, centrée, 13 px,
+sans carte : « Version · 12 décembre à 14 h 32 · 3f9a1c2 ». Un seul nom
+accessible, tel quel, avec le point médian pour ponctuation. À 320 px elle
+passe sur deux lignes, l'identifiant seul sur la seconde ; en local :
+« Version locale ».
+
+**B — une ligne de carte.** Le libellé « Version » à gauche, la valeur à
+droite sur deux lignes : la date en 15 px, l'identifiant dessous en 12 px
+à chasse fixe. Même forme que « Clients suivis » ou « Coach depuis », donc
+l'écran garde un seul vocabulaire de lignes. Nom accessible : « Version,
+12 décembre à 14 h 32, 3f9a1c2 ». En local : « Version » à gauche,
+« locale » à droite.
+
+**Recommandation : B.** La ligne se retrouve sans la chercher (un libellé
+à une place fixe, comme les autres), la date se lit d'un coup et se dicte
+sans l'identifiant, qui reste en dessous pour la capture. À 320 px la
+valeur tient sans casser au milieu d'une chaîne, ce que A fait. A est plus
+discret et plus léger à écrire ; son défaut est qu'un texte de pied de page
+ne se repère pas quand on dépanne quelqu'un au téléphone.
+
+Variante retenue : à choisir par le responsable.
+
 ## Bureau d'études
 
 Le plan : les fichiers, l'API, les migrations, les tests, les risques.
@@ -279,6 +307,7 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 | Salle de réunion | `guardian` | Sonnet | 27 027 | 36 s |
 | Salle de réunion | `client-voice` | Sonnet | 24 980 | 15 s |
 | Salle de réunion | `product` (synthèse) | Opus | 79 091 | 1 min 57 s |
+| Studio | `designer` | Sonnet | 48 672 | 50 s |
 
 ## Journal
 
@@ -287,3 +316,4 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 - 2026-12-12 · Salle de réunion · fiche, relue par `guardian` et `client-voice`, synthèse par `product` ; Bureau d'études proposé dans la route.
 - 2026-12-12 · Suivi · retour du 12 décembre (corrections absentes du téléphone) : la cause reste inexpliquée, la mise à jour se recharge seule hors frappe non enregistrée et hors séance guidée. À regarder à la prochaine mise en ligne avec la ligne de version ; besoin à part sur `useAppUpdate` si elle ne s'installe toujours pas.
 - 2026-12-12 · Salle de réunion · fiche validée ; Paris, identifiant en second, Bureau d'études ajouté à la route.
+- 2026-12-12 · Studio · deux variantes (A : note de pied de page ; B : ligne de carte), captures téléphone et grand écran ; B recommandée.
