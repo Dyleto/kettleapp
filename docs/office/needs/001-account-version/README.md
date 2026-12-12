@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Type | `ajustement` |
-| Route | Accueil → Salle de réunion → Studio → Bureau d'études → Atelier → Labo → Relecture → Quai (Bureau d'études proposé à la Salle, à valider) |
+| Route | Accueil → Salle de réunion → Studio → Bureau d'études → Atelier → Labo → Relecture → Quai |
 | Branche | `need/001-account-version` |
-| Statut | en attente de validation (fiche) |
+| Statut | en cours (Studio) |
 
 ## Le besoin, tel que dit
 
@@ -266,6 +266,10 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 
 | Date | Pièce | Décision | Les mots du responsable |
 |---|---|---|---|
+| 2026-12-12 | Salle de réunion | fiche validée | « Valider » |
+| 2026-12-12 | Salle de réunion | l'heure de Paris pour tout le monde | « Paris » |
+| 2026-12-12 | Salle de réunion | l'identifiant court gardé, après la date | « Oui, en second » |
+| 2026-12-12 | Salle de réunion | le Bureau d'études entre dans la route | « Oui » |
 
 ## Consommation
 
@@ -282,3 +286,4 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 - 2026-12-12 · Salle de réunion · fiche, premier tour : cinq critères, cinq questions ouvertes ; le cadrage « n'arrive qu'après Maintenant » corrigé d'après le code.
 - 2026-12-12 · Salle de réunion · fiche, relue par `guardian` et `client-voice`, synthèse par `product` ; Bureau d'études proposé dans la route.
 - 2026-12-12 · Suivi · retour du 12 décembre (corrections absentes du téléphone) : la cause reste inexpliquée, la mise à jour se recharge seule hors frappe non enregistrée et hors séance guidée. À regarder à la prochaine mise en ligne avec la ligne de version ; besoin à part sur `useAppUpdate` si elle ne s'installe toujours pas.
+- 2026-12-12 · Salle de réunion · fiche validée ; Paris, identifiant en second, Bureau d'études ajouté à la route.
