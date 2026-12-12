@@ -5,7 +5,7 @@
 | Type | `ajustement` |
 | Route | Accueil → Salle de réunion → Studio → Bureau d'études → Atelier → Labo → Relecture → Quai |
 | Branche | `need/001-account-version` |
-| Statut | en attente de validation (maquette) |
+| Statut | en cours (Bureau d'études) |
 
 ## Le besoin, tel que dit
 
@@ -298,6 +298,7 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 | 2026-12-12 | Salle de réunion | l'heure de Paris pour tout le monde | « Paris » |
 | 2026-12-12 | Salle de réunion | l'identifiant court gardé, après la date | « Oui, en second » |
 | 2026-12-12 | Salle de réunion | le Bureau d'études entre dans la route | « Oui » |
+| 2026-12-12 | Studio | variante A retenue : note de pied de page centrée | « On part sur la variante À » |
 
 ## Consommation
 
@@ -317,3 +318,4 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 - 2026-12-12 · Suivi · retour du 12 décembre (corrections absentes du téléphone) : la cause reste inexpliquée, la mise à jour se recharge seule hors frappe non enregistrée et hors séance guidée. À regarder à la prochaine mise en ligne avec la ligne de version ; besoin à part sur `useAppUpdate` si elle ne s'installe toujours pas.
 - 2026-12-12 · Salle de réunion · fiche validée ; Paris, identifiant en second, Bureau d'études ajouté à la route.
 - 2026-12-12 · Studio · deux variantes (A : note de pied de page ; B : ligne de carte), captures téléphone et grand écran ; B recommandée.
+- 2026-12-12 · Studio · variante A retenue par le responsable (note de pied de page).
