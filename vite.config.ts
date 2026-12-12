@@ -1,11 +1,18 @@
-import { defineConfig, loadEnv } from "vite";
-import react from "@vitejs/plugin-react";
-import path from "path";
-import { VitePWA } from "vite-plugin-pwa";
+import { defineConfig, loadEnv } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+import { VitePWA } from 'vite-plugin-pwa';
+import { readBuildStamp } from './src/domain/build/stamp';
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), ""); // lit .env
+  const env = loadEnv(mode, process.cwd(), ''); // lit .env
   return {
+    // Le cachet de la version, fixé à la construction du paquet : Vercel fournit
+    // VERCEL_GIT_COMMIT_SHA au build. `process.env` et non `loadEnv`, parce que
+    // `vercel env pull` l'écrit vide dans un `.env.local`.
+    define: {
+      __KETTLE_BUILD__: JSON.stringify(readBuildStamp(process.env, new Date())),
+    },
     plugins: [
       react(),
       VitePWA({
@@ -25,16 +32,16 @@ export default defineConfig(({ mode }) => {
         // `vite:preloadError` de `main.tsx` répare, au prix d'un rechargement
         // visible. Ici l'ancien service worker garde la main, et ses propres
         // morceaux, jusqu'au rechargement que l'application choisit.
-        registerType: "prompt",
+        registerType: 'prompt',
 
         // L'enregistrement se fait depuis `virtual:pwa-register/react` : rien
         // ne doit être injecté dans la page, sinon le service worker serait
         // enregistré deux fois.
         injectRegister: false,
         includeAssets: [
-          "favicon.ico",
-          "apple-touch-icon.png",
-          "masked-icon.svg",
+          'favicon.ico',
+          'apple-touch-icon.png',
+          'masked-icon.svg',
         ],
         workbox: {
           // Les polices du produit entrent dans le cache du service worker,
@@ -48,30 +55,30 @@ export default defineConfig(({ mode }) => {
           // étendu et vietnamien restent à la demande : le navigateur ne les
           // télécharge que si un caractère de leur plage s'affiche.
           globPatterns: [
-            "**/*.{js,css,html}",
-            "**/*-latin-w{dth,ght}-normal-*.woff2",
+            '**/*.{js,css,html}',
+            '**/*-latin-w{dth,ght}-normal-*.woff2',
           ],
         },
         manifest: {
-          name: "Kettle App",
-          short_name: "Kettle",
-          description: "Plateforme de coaching sportif personnalisé",
+          name: 'Kettle App',
+          short_name: 'Kettle',
+          description: 'Plateforme de coaching sportif personnalisé',
           // La couleur de `bg.canvas`, la même que la balise `theme-color` de
           // `index.html` : l'écran de lancement et la barre du système
           // prolongent la page au lieu de la border d'un gris voisin.
-          theme_color: "#17181B",
-          background_color: "#17181B",
-          display: "standalone",
+          theme_color: '#17181B',
+          background_color: '#17181B',
+          display: 'standalone',
           icons: [
             {
-              src: "android-chrome-192x192.png",
-              sizes: "192x192",
-              type: "image/png",
+              src: 'android-chrome-192x192.png',
+              sizes: '192x192',
+              type: 'image/png',
             },
             {
-              src: "android-chrome-512x512.png",
-              sizes: "512x512",
-              type: "image/png",
+              src: 'android-chrome-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
             },
           ],
         },
@@ -79,12 +86,12 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: {
-        "@": path.resolve(__dirname, "./src"),
+        '@': path.resolve(__dirname, './src'),
       },
     },
     server: {
       proxy: {
-        "/api": {
+        '/api': {
           target: env.VITE_API_URL, // localhost:3000 en dev
           changeOrigin: true,
           secure: false,

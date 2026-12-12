@@ -561,6 +561,22 @@ RISQUE: non
 
 Les fichiers touchés, les commits, et ce qui n'a pas suivi le plan.
 
+Fichiers touchés : `vite.config.ts` (import relatif et `define`),
+`src/vite-env.d.ts`, `src/domain/build/stamp.ts` et `stamp.test.ts` (3 cas),
+`src/domain/account/version.ts` et `version.test.ts` (9 cas, dont New York
+par import neuf), `src/shared/config/build.ts`,
+`src/features/account/components/VersionNote.tsx`,
+`src/features/account/pages/Account.tsx` (`<VersionNote />` en dernier
+enfant de la `VStack`, hors condition).
+
+Passent : typecheck, lint, format:check, lint:langue, sabotage:check (928),
+vitest (1030).
+
+Écart au plan : aucun. Reste pour le Labo : `verify/`, les cas de sabotage,
+`docs/maquette.html` et `verify/README.md` (non touchés ici). Le test
+`version.test.ts` compte 3 cas de Paris, 1 garde et 3 cas de New York
+(`it.each`), plus 2 de `versionLine`.
+
 ## Labo
 
 Les assertions, les sabotages, attendus / inattendus, le banc.

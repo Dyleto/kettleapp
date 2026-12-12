@@ -18,6 +18,7 @@ import { isUnavailable } from '@/shared/utils/queryState';
 import { HealthConsentCard } from '@/features/account/components/HealthConsentCard';
 import { DeviceSettings } from '@/features/account/components/DeviceSettings';
 import { DeleteAccountDialog } from '@/features/account/components/DeleteAccountDialog';
+import { VersionNote } from '@/features/account/components/VersionNote';
 import { InviteSheet } from '@/features/auth';
 import { useSheetDismiss } from '@/features/workshop';
 import {
@@ -388,6 +389,7 @@ const Account = ({ space }: { space: 'client' | 'coach' }) => {
             Supprimer mon compte
           </chakra.button>
         )}
+        <VersionNote />
       </VStack>
 
       {sheet === 'copy' && <DataCopySheet onClose={() => setSheet(null)} />}

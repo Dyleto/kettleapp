@@ -11,3 +11,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+// Le cachet du paquet, posé par `define` dans `vite.config.ts` : `null` en
+// local, où aucun identifiant de déploiement n'existe.
+declare const __KETTLE_BUILD__:
+  import('./domain/build/stamp').BuildStamp | null;
