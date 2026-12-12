@@ -5,7 +5,7 @@
 | Type | `ajustement` |
 | Route | Accueil → Salle de réunion → Studio → Bureau d'études → Atelier → Labo → Relecture → Quai |
 | Branche | `need/001-account-version` |
-| Statut | en cours (Bureau d'études) |
+| Statut | en cours (Atelier) |
 
 ## Le besoin, tel que dit
 
@@ -270,8 +270,292 @@ Variante retenue : à choisir par le responsable.
 
 ## Bureau d'études
 
-Le plan : les fichiers, l'API, les migrations, les tests, les risques.
-`RISQUE: oui` ou `RISQUE: non`.
+Variante A : une seule ligne de texte, centrée, 13 px, `fg.muted`, après
+« Supprimer mon compte » : « Version · 12 décembre à 14 h 32 · 3f9a1c2 »,
+ou « Version locale ».
+
+### Les deux décisions
+
+**L'injection au build.** `vite.config.ts` pose une constante par `define` :
+`__KETTLE_BUILD__ = JSON.stringify(readBuildStamp(process.env, new Date()))`.
+`readBuildStamp` rend `{ sha, builtAt }` quand `VERCEL_GIT_COMMIT_SHA` est
+non vide — variable système que Vercel fournit au build de tout déploiement
+lié à Git, production comme préversion —, et `null` sinon. `builtAt` est
+l'instant où la config est évaluée, c'est-à-dire le `vite build` de Vercel ;
+c'est une chaîne ISO, qui traverse `define` telle quelle. Le SHA reste
+entier dans la constante : c'est la mise en forme qui le coupe à sept,
+pour que la coupe soit vérifiable. Lire `process.env`, pas `loadEnv` :
+`vercel env pull` écrit `VERCEL_GIT_COMMIT_SHA=""` dans un `.env.local`,
+qui ne doit rien poser — d'où aussi la chaîne vide traitée comme absente.
+
+**Le banc.** Il ne lance pas un second `vite`. Un second front devrait
+avoir son origine admise par le serveur d'essai (qui ne répond qu'à
+`KETTLE_BASE`), partager ou dupliquer `node_modules/.vite`, et coûterait un
+démarrage à froid par suite. À la place :
+
+- **sans valeur** : le front du banc (`npx vite`, en local comme en CI)
+  tourne sans `VERCEL_GIT_COMMIT_SHA`. Le vrai chemin — `define`, puis
+  `null` — donne « Version locale », lu tel quel, sans rien intercepter ;
+- **valeur connue** : un seul module porte la constante
+  (`src/shared/config/build.ts`). Le banc le remplace par `ctx.route` sur
+  `/\/src\/shared\/config\/build\.ts(\?.*)?$/`, qui répond
+  `export const BUILD_STAMP = {…}` en `text/javascript`. Helper `stubBuild`
+  dans `common.mjs`.
+
+La valeur posée : SHA `3f9a1c2d4b6e8f0a1c3e5b7d9f2a4c6e8b0d1f3a` (40
+caractères), `builtAt` `2026-11-03T08:07:00.000Z`. Ligne attendue :
+« Version · 3 novembre à 9 h 07 · 3f9a1c2 » (heure d'hiver à Paris ; 3 h 07
+à New York). Ce n'est pas l'instant de Vitest. Il ne doit surtout pas
+tomber un jour où le banc tourne : un sabotage `Date.now()` passerait
+alors pour vert.
+
+Limite connue : pointé par `KETTLE_BASE` sur un paquet construit, le module
+n'existe pas et la route ne mord pas. Les assertions de version tombent
+alors bruyamment (elles comparent à la valeur posée) : jamais de faux vert.
+
+### Les fichiers
+
+- `src/domain/build/stamp.ts` (nouveau) — le type `BuildStamp`
+  (`{ sha: string; builtAt: string }`) et `readBuildStamp(env, now)`, pure.
+  **Aucun import en `@/`** : `vite.config.ts` l'importe par chemin relatif,
+  et sa config n'a pas l'alias. **Rien d'autre dans ce fichier** : Vite
+  redémarre le serveur quand un fichier importé par sa config change, et un
+  sabotage posé là redémarrerait le front de toutes les suites en cours.
+- `src/domain/build/stamp.test.ts` (nouveau) — voir Vitest.
+- `src/domain/account/version.ts` (nouveau) — `buildMoment(iso)` et
+  `versionLine(stamp: BuildStamp | null)`. Trois lignes doivent s'écrire
+  exactement ainsi, parce que des sabotages les visent :
+  `  if (!stamp) return 'Version locale';`,
+  `` return `Version · ${buildMoment(stamp.builtAt)} · ${stamp.sha.slice(0, 7)}`; ``
+  (une seule occurrence de `stamp.sha.slice(0, 7)`), et
+  `timeZone: 'Europe/Paris',` sur sa propre ligne dans les options
+  d'`Intl.DateTimeFormat('fr-FR', { timeZone, day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })`.
+  On assemble à la main depuis `formatToParts` : `fr-FR` rend « 0:30 »,
+  pas « 0 h 30 ». L'heure passe par `Number()` (Chrome peut rendre « 00 »),
+  et le jour 1 devient « 1er ». Les espaces sont ordinaires, comme
+  `feed.ts` (« 14 h »). Ne pas réutiliser `fullDay` ni `MONTH` de
+  `summary.ts` : ils sont à l'heure de l'appareil.
+- `src/domain/account/version.test.ts` (nouveau) — voir Vitest.
+- `vite.config.ts` — l'import relatif de `readBuildStamp` et l'entrée
+  `define`, avec un commentaire qui dit d'où vient la valeur et pourquoi
+  `process.env`. Ce fichier n'est ni typé (`tsconfig` : `src`) ni lu par
+  ESLint : deux lignes, pas plus.
+- `src/vite-env.d.ts` — `declare const __KETTLE_BUILD__: import('./domain/build/stamp').BuildStamp | null;`
+  (typescript-eslint coupe `no-undef` pour TS).
+- `src/shared/config/build.ts` (nouveau) — une ligne :
+  `export const BUILD_STAMP = __KETTLE_BUILD__;`, et le commentaire qui dit
+  que le banc remplace ce module. Il n'est importé que par `VersionNote`, ni
+  par `domain/` ni par un test : Vitest n'a pas de `define`, la constante y
+  serait une `ReferenceError`.
+- `src/features/account/components/VersionNote.tsx` (nouveau) — le `Text`
+  (un `<p>`) de la variante A : `data-account-version`,
+  `textAlign="center"`, `fontSize="13px"`, `lineHeight="1.4"`,
+  `color="fg.muted"` (attribut seul sur sa ligne, unique dans le fichier),
+  `px="8px"`, `py="4px"`, `fontVariantNumeric="tabular-nums"` (seul sur sa
+  ligne), puis l'enfant `{versionLine(BUILD_STAMP)}` seul sur sa ligne.
+  **Un seul nœud de texte, pas de `<code>`** : la maquette n'en tire aucun
+  effet visible (`font: inherit`), et VoiceOver coupe la lecture d'un
+  paragraphe à chaque élément en ligne. Le critère 5 veut une seule
+  chaîne.
+- `src/features/account/pages/Account.tsx` — `<VersionNote />` sur sa
+  propre ligne, dernier enfant de la `VStack data-account`, juste après le
+  bloc `{data && (…Supprimer mon compte…)}` et **hors de toute condition**.
+  La ligne n'apparaît pas dans les formes de chargement (retour anticipé
+  sur `isLoading`) : aucun critère ne le demande.
+- `docs/maquette.html` — la ligne dans `accountBody`, après « Supprimer mon
+  compte », ce qui couvre les cadres « Compte d'un client » et « Compte d'un
+  coach ». La fiche le confiait au Studio, qui ne l'a pas fait.
+- `verify/common.mjs` — `export const BUILD` (la valeur posée) et
+  `stubBuild(ctx, stamp = BUILD)`. Pas `poseBuild` : « pose » est un mot
+  français pour `lint:langue`.
+- `verify/verify_account.mjs` — `open()` gagne `stamp` (par défaut `BUILD` ;
+  `null` = aucune route) et `at` (`ctx.clock.setFixedTime(at)` avant
+  `signIn`). Toutes les ouvertures existantes passent par `stubBuild` :
+  sans cela, le sabotage du repli ferait planter tous les écrans de la
+  suite. Une section `── la version` porte les assertions ci-dessous.
+  L'en-tête du fichier dit la route et sa limite.
+- `verify/verify_a11y.mjs` — `open()` appelle `stubBuild(ctx)` (la plus
+  longue ligne réelle à 320 px, pas « Version locale »), et une assertion
+  dans `── 320 px de large`.
+- `verify/sabotage/cases/account.mjs`, `verify/sabotage/cases/a11y.mjs` —
+  les cas ci-dessous, dans le même commit que les assertions.
+- `verify/README.md` — un paragraphe sous « Écrire une suite » : la version
+  posée par route, et pourquoi le banc ne lance pas de second front.
+
+### L'API, les migrations
+
+Aucune. Aucun champ ne sort, aucun schéma de `src/contract/` ne bouge, pas
+de `contract:build`. Pas de migration.
+
+### Vitest
+
+`src/domain/build/stamp.test.ts` :
+
+1. `{ VERCEL_GIT_COMMIT_SHA: <40 car.> }` et un `now` fixe rendent
+   `{ sha: <les 40>, builtAt: now.toISOString() }` ;
+2. `{}` rend `null` ;
+3. `{ VERCEL_GIT_COMMIT_SHA: '' }` rend `null`.
+
+`src/domain/account/version.test.ts`, le processus à Paris (`vitest.config`) :
+
+4. `buildMoment('2026-12-12T13:32:00Z')` → « 12 décembre à 14 h 32 » ;
+5. `'2026-07-01T12:05:00Z'` → « 1er juillet à 14 h 05 » ;
+6. `'2026-12-12T23:30:00Z'` → « 13 décembre à 0 h 30 » ;
+7. à New York : `beforeAll` pose `process.env.TZ = 'America/New_York'`,
+   puis `vi.resetModules()` et `await import('./version')`, et `afterAll`
+   rend `Europe/Paris`. **L'import neuf est indispensable** : un formateur
+   construit au chargement du module, sous Paris, garderait Paris si
+   `timeZone` était retiré, et le cas resterait vert. Deux gardes d'abord,
+   pour prouver que le fuseau a bien changé :
+   `new Date('2026-12-12T13:32:00Z').getHours() === 8` et
+   `Intl.DateTimeFormat().resolvedOptions().timeZone === 'America/New_York'`
+   (vérifié sous Node 22 : le changement à chaud prend). Puis les cas 4 à 6,
+   aux mêmes chaînes ;
+8. `versionLine(null)` → « Version locale » ;
+9. `versionLine({ sha: <40 car.>, builtAt: '2026-12-12T13:32:00Z' })` →
+   « Version · 12 décembre à 14 h 32 · 3f9a1c2 ».
+
+Sabotages à la main, au Labo, chacun relancé par `npm test` :
+
+| Sabotage | Tombe |
+|---|---|
+| `timeZone: 'Europe/Paris',` retiré | 7 seul (le processus est à Paris) |
+| « 1er » retiré | 5 (et 5 rejoué en 7) |
+| l'heure sans `Number()` | 6 si le moteur rend « 00 » ; sinon le dire, sans conclure |
+| la garde de la chaîne vide retirée | 3 |
+| `slice(0, 6)` | 9 |
+
+### Le banc
+
+Les contextes de version posent `timezoneId: 'Europe/Paris'` (via
+`context: { ...MOBILE, timezoneId }`), sauf celui de New York. Ne pas le
+poser dans `open()` pour tous : les dates des assertions existantes
+(« depuis le 1er juin 2026 ») sont lues dans le fuseau de la machine.
+Chaque lecture de la ligne passe par `clean()`.
+
+`verify_account.mjs`, section `── la version`, libellés exacts :
+
+1. `Mon compte du client montre la ligne « Version » avec la date et l’identifiant posés`
+   — `/client/account`, la ligne vaut exactement
+   « Version · 3 novembre à 9 h 07 · 3f9a1c2 ».
+2. `→ Mon compte du coach montre la même ligne, au même libellé` —
+   `/coach/account`, la même chaîne exacte.
+3. `deux chargements de Mon compte, l’horloge avancée d’une heure entre les deux, montrent la même ligne`
+   — deux contextes, `at` à `2026-12-14T09:00:00Z` puis `10:00:00Z`. Garde :
+   `Date.now()` lu dans chaque page vaut bien l'instant posé. Les deux lignes
+   sont égales, non vides, et commencent par « Version · ».
+4. `un appareil réglé sur New York montre la même heure qu’un appareil à Paris`
+   — deux contextes au **même** `at` (sans quoi un sabotage `Date.now()`
+   la ferait tomber au hasard d'une minute), l'un en `Europe/Paris`,
+   l'autre en `America/New_York`. Garde : la page de New York lit
+   `Intl.DateTimeFormat().resolvedOptions().timeZone === 'America/New_York'`.
+   Les deux lignes sont égales, non vides, et commencent par « Version · ».
+5. `le résumé du compte en panne, la ligne reste à l’écran` — `/api/account`
+   en 500 (GET), `ctx.clock.install()`, les reprises franchies comme
+   `pastRetries` de `verify_zones`. Garde : `[data-zone-failure]` est là.
+   Puis la ligne est visible et commence par « Version · ».
+6. `hors ligne, la ligne reste à l’écran` — ouvrir `/client`, `settle`,
+   puis `dispatchEvent(new Event('offline'))` comme `verify_states`.
+   Ouvrir Mon compte par le menu du compte (`Menu du compte`, puis
+   « Mon compte », comme `verify_accountmenu`) : le réseau reste là pour le
+   morceau de code, et React Query met la lecture en pause, sans donnée.
+   Gardes : aucune requête `/api/account` après l'événement, et
+   `[data-zone-failure]` présent. Puis la ligne est visible et commence par
+   « Version · ».
+7. `lancé sans identifiant de déploiement, la ligne dit « Version locale », sans chiffre ni identifiant`
+   — `open({ stamp: null })`. La ligne vaut exactement « Version locale »,
+   et ne contient aucun chiffre (`/\d/`).
+8. `la ligne vient après « Supprimer mon compte »` — par
+   `compareDocumentPosition` depuis le bouton « Supprimer mon compte ».
+   Garde : les deux existent.
+9. `sa couleur est celle de l’adresse sous le nom` — `color` calculée de
+   `[data-account-version]` égale à celle du paragraphe « … · compte
+   Google » de `[data-account-identity]`, les deux non vides.
+10. `son nom accessible est la chaîne entière, libellé, date et identifiant`
+    — `ariaSnapshot()` de la ligne, une fois retiré `- paragraph: `, est
+    égal à son `innerText`, et commence par « Version · ». C'est l'arbre
+    d'accessibilité contre l'écran, pas l'écran contre une constante : ainsi
+    seul ce qui cache une partie au lecteur d'écran la fait tomber.
+
+`verify_a11y.mjs`, section `── 320 px de large` :
+
+11. `à 320 px, Mon compte n’a aucun débordement horizontal` —
+    `/client/account` et `/coach/account` à 320 px, valeur posée. Pour
+    chacun : `[data-account-version]` est présent (sinon le vert ne dit
+    rien), `scrollWidth` du document ≤ 320, et le bord droit de la ligne
+    ≤ 320.
+
+### Les sabotages du banc
+
+Fichiers : `V` = `src/domain/account/version.ts`,
+`N` = `src/features/account/components/VersionNote.tsx`,
+`A` = `src/features/account/pages/Account.tsx`.
+
+| # | Ce qu'il casse | Remplacement | Tombe |
+|---|---|---|---|
+| a | le libellé côté coach seul | `N` : `    {versionLine(BUILD_STAMP)}` → `    {location.pathname.startsWith('/coach') ? versionLine(BUILD_STAMP).replace('Version', 'Build') : versionLine(BUILD_STAMP)}` | 2 |
+| b | l'identifiant à six | `V` : `stamp.sha.slice(0, 7)` → `stamp.sha.slice(0, 6)` | 1, 2 |
+| c | l'identifiant avant la date | `V` : la ligne du gabarit, `${stamp.sha.slice(0, 7)}` et `${buildMoment(stamp.builtAt)}` permutés | 1, 2 |
+| d | la date lue au rendu | `N` : `    {versionLine(BUILD_STAMP)}` → `    {versionLine(BUILD_STAMP && { ...BUILD_STAMP, builtAt: new Date().toISOString() })}` | 1, 2, 3 |
+| e | le fuseau retiré | `V` : la ligne `timeZone: 'Europe/Paris',` supprimée | 4 |
+| f | la ligne sous `data &&` | `A` : `        <VersionNote />\n` → `        {data && <VersionNote />}\n` | 5, 6 |
+| g | le repli retiré | `V` : `  if (!stamp) return 'Version locale';\n` → `''` (la page lève, seulement dans le contexte sans valeur) | 7 |
+| h | la ligne au-dessus de « Se déconnecter » | `A`, deux remplacements : `        <VersionNote />\n      </VStack>` → `      </VStack>`, puis le commentaire `{/* Elle n'était que dans le menu du compte…` précédé de `        <VersionNote />\n` | 8 |
+| i | `fg` au lieu de `fg.muted` | `N` : `    color="fg.muted"` → `    color="fg"` | 9 |
+| j | l'identifiant caché au lecteur d'écran | `N` : `    {versionLine(BUILD_STAMP)}` → `    {versionLine(BUILD_STAMP).slice(0, -10)}\n    <span aria-hidden="true">{versionLine(BUILD_STAMP).slice(-10)}</span>` (l'écran ne change pas, et « Version locale » non plus) | 10 |
+| k | une largeur minimale de 360 px (suite a11y) | `N` : `    fontVariantNumeric="tabular-nums"` → la même ligne, puis `    minW="360px"` | 11, et `aucun écran ne défile de côté à 320 px de large` |
+
+a à j vont dans `cases/account.mjs`, k dans `cases/a11y.mjs`. Pour d, 1 et
+2 tombent aussi, et à raison : ils lisent la date exacte. Pour k,
+l'assertion générale lit déjà les deux écrans de compte. Les motifs
+supposent la forme décrite à « Les fichiers ». Si le formateur la change,
+on adapte les motifs, pas le code.
+
+### Le rejeu
+
+Dans le commit qui ajoute les assertions :
+
+- `npm run sabotage -- account` : les 14 cas existants et les 10 neufs.
+  Attendu : aucun ancien cas ne fait tomber 1 à 10. Les ouvertures
+  existantes servent la valeur posée, et aucun cas ne touche la fin de la
+  `VStack`. Un ancien cas qui en fait tomber une le dit dans son `falls`,
+  avec un commentaire ;
+- `npm run sabotage -- a11y` : les 9 existants et k. Attendu : 11 reste
+  vert sous les 9 ;
+- `npm run sabotage:check` avant chaque commit ;
+- `npm test`, puis `npm run verify` en entier (et `KETTLE_CPU_THROTTLE=2`
+  sur `account` et `a11y`). `verify_zones`, `verify_states` et
+  `verify_firststeps` ouvrent Mon compte sans route : ils y liront
+  « Version locale », une ligne de plus en bas.
+
+### Les risques
+
+- **Vercel doit exposer ses variables système au build** (« Automatically
+  expose System Environment Variables », activé par défaut), et le
+  déploiement doit venir de Git. Sinon la production dit « Version
+  locale ». Le banc ne le voit pas. **Au Quai** : sur la préversion, la
+  ligne porte la date du build et les sept premiers caractères du commit
+  de la préversion, à comparer à Vercel.
+- **L'heure dite est le début du build**, une à trois minutes avant
+  « Ready » dans Vercel. Une promotion ou un retour arrière garde le
+  paquet, donc sa date : c'est juste, c'est le même paquet.
+- **Chaque build change un morceau du paquet**, donc le manifeste du
+  service worker. Toute mise en ligne, même sans changement du front
+  (redéploiement du même commit), déclenche le cycle de mise à jour.
+  `decideUpdate` le gère déjà. C'est d'ailleurs ce que la ligne doit
+  montrer.
+- **Vite redémarre sur un fichier de sa config** : voilà pourquoi
+  `stamp.ts` reste séparé de la mise en forme, et pourquoi aucun sabotage
+  du banc ne le vise.
+- **Le banc remplace un module de l'application.** C'est un détour assumé
+  et limité à `build.ts`, qui ne contient qu'une ligne. Le chemin réel
+  (`define` → `null`) est lu sans détour par l'assertion 7, et
+  `readBuildStamp` par Vitest.
+- Aucune API, aucune donnée, aucune migration. La chaîne de construction
+  bouge, mais le changement se limite à une entrée `define`, et la
+  préversion la vérifiera.
+
+RISQUE: non
 
 ## Atelier
 
@@ -309,6 +593,7 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 | Salle de réunion | `client-voice` | Sonnet | 24 980 | 15 s |
 | Salle de réunion | `product` (synthèse) | Opus | 79 091 | 1 min 57 s |
 | Studio | `designer` | Sonnet | 48 672 | 50 s |
+| Bureau d'études | `architect` | Opus | (non relevé) | (non relevé) |
 
 ## Journal
 
@@ -319,3 +604,4 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 - 2026-12-12 · Salle de réunion · fiche validée ; Paris, identifiant en second, Bureau d'études ajouté à la route.
 - 2026-12-12 · Studio · deux variantes (A : note de pied de page ; B : ligne de carte), captures téléphone et grand écran ; B recommandée.
 - 2026-12-12 · Studio · variante A retenue par le responsable (note de pied de page).
+- 2026-12-12 · Bureau d'études · plan écrit, RISQUE: non, pas de validation demandée ; à vérifier au Quai : Vercel expose ses variables système au build.
