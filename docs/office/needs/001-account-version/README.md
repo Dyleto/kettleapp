@@ -5,7 +5,7 @@
 | Type | `ajustement` |
 | Route | Accueil → Salle de réunion → Studio → Bureau d'études → Atelier → Labo → Relecture → Quai |
 | Branche | `need/001-account-version` |
-| Statut | en cours (Quai) |
+| Statut | livré, en attente de recette |
 
 ## Le besoin, tel que dit
 
@@ -639,7 +639,11 @@ Aucun échec ne touche « Mon compte ». Non élucidé : quelle lecture, dans la
 
 ## Quai
 
-La demande de fusion, la CI, la préversion, et le résumé final.
+Demande de fusion : https://github.com/Dyleto/kettleapp/pull/1 (vers `develop`).
+CI verte : le banc, types/lint/format/build, tests unitaires.
+Préversion : https://kettleapp-git-need-001-account-version-dyletos-projects.vercel.app
+
+Résumé : la ligne « Version » est en bas de « Mon compte » (client et coach), avec la date de mise en ligne à l'heure de Paris puis l'identifiant court du commit. Deux tours de Relecture. Reste à la recette : que la préversion montre une vraie date et un identifiant, pas « version locale ». Suivi : une passe bridée complète sur `develop` pour comparer au banc bridé instable.
 
 ## Validations
 
@@ -680,3 +684,4 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 - 2026-12-12 · Atelier · code, 12 cas Vitest, contrôles verts (commit 371880d).
 - 2026-12-12 · Labo · 10 assertions `verify_account`, 1 `verify_a11y`, onze sabotages ; banc non bridé vert (69 suites, 10 min 52 s) ; bridé ×2, trois passes avec des échecs différents sans lien avec « Mon compte », non diagnostiqués ; trois défauts du banc corrigés (`verify_clientreply`, `verify_voice`, `verify_layout`).
 - 2026-12-12 · Relecture · premier tour : à reprendre (2 à corriger, 5 à discuter) ; reprise par `developer` (fdf5f78) ; second tour : approuvé.
+- 2026-12-12 · Quai · demande de fusion n° 1 vers `develop`, CI verte ; recette et fusion au responsable.
