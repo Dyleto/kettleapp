@@ -581,6 +581,47 @@ vitest (1030).
 
 Les assertions, les sabotages, attendus / inattendus, le banc.
 
+**Assertions.** `verify_account` : les 10 du plan, aux libellés du plan, dans
+la section `── la version` (23 OK avec les 13 existantes). `verify_a11y` : « à 320 px,
+Mon compte n’a aucun débordement horizontal » (client et coach, ligne présente,
+document et ligne ≤ 320 px). Le banc : `BUILD` et `stubBuild(ctx, stamp)` dans
+`common.mjs`, `open()` de `verify_account` avec `stamp`, `at`, `go`, `prepare`
+(toutes les ouvertures passent par `stubBuild`), un paragraphe dans
+`verify/README.md`. Le contexte « sans valeur » ne pose aucune route.
+
+**Sabotages.** Onze cas : a à j dans `cases/account.mjs`, k dans
+`cases/a11y.mjs`. `sabotage:check` : 939 (928 + 11).
+
+**Rejeu.** `sabotage -- account` : 25 cas, 24 comme annoncé. Un inattendu : le
+cas ancien « l’identité ne dit plus d’où elle vient » fait aussi tomber
+« sa couleur est celle de l’adresse sous le nom », à raison (l’assertion
+retrouve le paragraphe de l’adresse par « compte Google ») ; sa liste est
+complétée, avec un commentaire. `sabotage -- a11y` : 10 cas, tous comme
+annoncé, la nouvelle assertion reste verte sous les 9 anciens ; k fait tomber
+la nouvelle et « aucun écran ne défile de côté à 320 px de large ».
+
+**Attendus / inattendus.** Les 11 sabotages tombent exactement sur leur liste ;
+le seul inattendu est celui du rejeu ci-dessus.
+
+**Ce que le banc a trouvé, sans rapport avec le besoin.**
+- `verify_clientreply` : 5 FAIL, déjà sur la base (b7febc1, reproduit sur une
+  copie). La bulle du coach est sous la barre d’onglets, le toucher tombait sur
+  l’onglet. La suite amène la bulle au milieu de l’écran avant de la toucher ;
+  ses 13 cas de sabotage rejoués, tous attendus.
+- `verify_voice` et `verify_layout` lisaient la barre juste après `settle`,
+  avant son montage (quatre files, bridé) : elles l’attendent ; cas rejoués,
+  aucun inattendu.
+
+**Banc.** Suites seules, bridées par deux : `account` et `a11y` vertes. Complet
+sans bride : **69 suites vertes, 10 min 52 s**. Complet bridé par deux : trois
+passes, chacune avec des échecs **différents** (1re : clientreply, exerciserow,
+layout ; 2de : layout, voice ; 3e : block, exerciserow, layout, messages,
+saving). Les deux premières ont mené aux corrections ci-dessus ; à la
+troisième, les cinq suites tombées repassent vertes **seules et bridées**
+(1 min 19 s). Le reste est de la charge : quatre files bridées sur 4 cœurs.
+Aucun échec ne touche « Mon compte ». Non élucidé : quelle lecture, dans la
+3e passe, précède son état ; à relever par la relecture.
+
 ## Relecture
 
 Chaque remarque, son fichier, sa ligne, **à corriger** ou **à discuter**.
