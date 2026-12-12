@@ -2,10 +2,17 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
+import { readBuildStamp } from "./src/domain/build/stamp";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), ""); // lit .env
   return {
+    // Le cachet de la version, fixé à la construction du paquet : Vercel fournit
+    // VERCEL_GIT_COMMIT_SHA au build. `process.env` et non `loadEnv`, parce que
+    // `vercel env pull` l'écrit vide dans un `.env.local`.
+    define: {
+      __KETTLE_BUILD__: JSON.stringify(readBuildStamp(process.env, new Date())),
+    },
     plugins: [
       react(),
       VitePWA({

@@ -11,3 +11,4 @@ et y restent.
 | Date | Besoin | Décision |
 |---|---|---|
 | 2026-12-11 | — | L'Office démarre sur un abonnement Pro : un besoin à la fois, Opus seulement pour Produit, l'Architecte et le Relecteur. |
+- 001 (version dans « Mon compte ») : variante A, valeur fixée au build depuis `VERCEL_GIT_COMMIT_SHA`, heure de Paris ; Pro a tenu le besoin, banc bridé instable à comparer sur `develop`.

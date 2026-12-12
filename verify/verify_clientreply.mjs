@@ -104,11 +104,17 @@ const browser = await launch();
   // retour du coach, ça ne m'ouvre pas la séance » (retour du terrain). Un
   // toucher à l'endroit de la bulle, comme le pouce — un clic de Playwright
   // sur l'élément refuserait ce que le bouton étendu recouvre.
-  const bubble = await p
+  // Amenée au milieu de l'écran d'abord : sur cet écran, la bulle est sous
+  // la barre d'onglets, et un toucher à ses coordonnées tombait sur
+  // l'onglet — « 0 feuille » sans que la bulle y soit pour rien.
+  const reply = p
     .getByRole('region', { name: 'Ta dernière séance' })
-    .locator('[data-reply]')
-    .boundingBox({ timeout: 3000 })
-    .catch(() => null);
+    .locator('[data-reply]');
+  await reply
+    .evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    .catch(() => {});
+  await settle(p);
+  const bubble = await reply.boundingBox({ timeout: 3000 }).catch(() => null);
   if (bubble)
     await p.touchscreen.tap(
       bubble.x + bubble.width / 2,

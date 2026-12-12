@@ -19,6 +19,7 @@ import {
   signIn,
   settle,
   clean,
+  pastRetries,
 } from './common.mjs';
 
 const CLIENT = '507f1f77bcf86cd799439012';
@@ -40,19 +41,6 @@ const breakReads = async (ctx, pattern) => {
       : route.fallback()
   );
   return state;
-};
-
-/** Laisse passer les trois nouvelles tentatives, puis attend la panne. */
-const pastRetries = async (p, scope = p) => {
-  for (let i = 0; i < 4; i++) {
-    await p.clock.fastForward(4_000);
-    if (await failure(scope).count()) break;
-    await settle(p);
-  }
-  await failure(scope)
-    .first()
-    .waitFor({ timeout: 3000 })
-    .catch(() => {});
 };
 
 const browser = await launch();

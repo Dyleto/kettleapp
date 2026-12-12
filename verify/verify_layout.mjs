@@ -653,6 +653,13 @@ const classic = sess2.blocks.find((b) => b.type === 'classic');
   const p = await signIn(ctx);
   await p.goto(`${BASE}/client`, { waitUntil: 'domcontentloaded' });
   await settle(p);
+  // La barre se monte après l'authentification : lue juste après `settle`,
+  // elle manquait quand le banc tourne à quatre files.
+  await p
+    .locator('header [data-brand]')
+    .first()
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
   const brand = await p.evaluate(() => {
     const el = document.querySelector('header [data-brand]');
     return el
