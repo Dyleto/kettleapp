@@ -161,6 +161,8 @@ export default {
       falls: [V10],
     },
     {
+      // L'assertion de couleur retrouve le paragraphe de l'adresse par
+      // « compte Google » : sans ces mots, elle ne le trouve plus, à raison.
       name: 'l’identité ne dit plus d’où elle vient',
       edits: [
         {
@@ -169,7 +171,7 @@ export default {
           to: '              {user?.email}',
         },
       ],
-      falls: [IDENTITY],
+      falls: [IDENTITY, V9],
     },
     {
       name: 'la ligne d’un coach ne compte plus les séances',
