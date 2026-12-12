@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Type | `ajustement` |
-| Route | Accueil → Salle de réunion → Studio → Atelier → Labo → Relecture → Quai |
+| Route | Accueil → Salle de réunion → Studio → Bureau d'études → Atelier → Labo → Relecture → Quai (Bureau d'études proposé à la Salle, à valider) |
 | Branche | `need/001-account-version` |
-| Statut | en cours |
+| Statut | en attente de validation (fiche) |
 
 ## Le besoin, tel que dit
 
@@ -48,101 +48,192 @@ minute et au retour sur l'onglet, et `decideUpdate` recharge seul, sans
 rien demander, quand rien n'est en attente et que l'écran est au premier
 plan. Le bandeau ne paraît qu'avec une frappe non enregistrée ; pendant
 une séance guidée, la version attend **sans rien dire** la fin de la
-séance. La ligne de version servira justement à dire lequel de ces cas
-on a vécu.
+séance.
+
+La ligne de version dit **si** la dernière mise en ligne est arrivée, pas
+**pourquoi** elle ne l'est pas : elle ne distingue ni le bandeau, ni
+l'attente d'une séance, ni un rechargement manqué. Ce « pourquoi » reste
+hors de ce besoin (voir « Suivi », plus bas).
 
 ### Pour qui
 
 - Le responsable, d'abord : il compare ce que dit l'appareil avec la
-  dernière mise en ligne.
+  dernière mise en ligne, dans Vercel.
 - Le client et le coach qu'il dépanne, au téléphone, application
-  installée : ils lisent la ligne à voix haute ou en font une capture.
+  installée : ils **dictent** la ligne, ou en font une capture. La date
+  se dicte ; l'identifiant sert à la capture.
 - Les deux espaces : « Mon compte » est un seul écran (`Account.tsx`),
-  la ligne y vient pour les deux. Téléphone d'abord ; grand écran aussi,
-  sans traitement particulier.
+  la ligne y vient pour les deux, sous le même libellé. Téléphone
+  d'abord ; grand écran aussi, sans traitement particulier.
+
+### Route
+
+**Elle doit passer par le Bureau d'études.** Ce que l'écran montre est un
+`ajustement`, mais le besoin touche la chaîne de construction : une valeur
+injectée au build (`vite.config.ts`, les variables que Vercel fournit au
+build), et une façon pour le banc de lancer `vite` avec une valeur connue,
+et une fois sans valeur (critère 4). Ni le Studio ni l'Atelier ne doivent
+décider seuls de ces deux points. Route proposée : Salle de réunion →
+Studio → Bureau d'études → Atelier → Labo → Relecture → Quai.
 
 ### Critères d'acceptation
 
-1. Sur « Mon compte », côté client comme côté coach, une ligne dit la
-   version de l'application : la date et l'heure de sa mise en ligne, en
-   français (« 12 décembre à 14 h 32 »), et un identifiant court — les
-   sept premiers caractères du commit déployé.
-2. La valeur est fixée à la construction du paquet, pas au chargement :
-   deux chargements du même paquet, à des heures différentes, montrent
-   exactement la même ligne.
-3. La ligne ne dépend ni de l'API ni du réseau : elle reste quand le
-   résumé du compte est en panne (`ZoneFailure`) et quand l'appareil est
-   hors ligne.
-4. Construite sans identifiant de déploiement (en local, sur le banc),
-   la ligne le dit — « version locale » — plutôt que d'afficher un
-   identifiant vide ou inventé.
-5. Elle est discrète : en bas de l'écran, après les actions, en texte
-   atténué au contraste du kit ; elle ne déborde pas à 320 px et se lit
-   d'un tenant au lecteur d'écran.
+1. **Libellé et valeur.** En bas de « Mon compte », côté client comme côté
+   coach, une ligne porte le libellé « Version », le même dans les deux
+   espaces. Sa valeur commence par la date et l'heure de la mise en ligne,
+   en mots (« 12 décembre à 14 h 32 ») : c'est la partie qui se dicte.
+   Ensuite seulement vient l'identifiant court : les sept premiers
+   caractères du commit déployé, pour la capture et pour Vercel.
+2. **Une valeur figée, une seule heure.** La date est celle de la
+   construction du paquet, c'est-à-dire de la mise en ligne sur Vercel,
+   fixée au build et pas au chargement. Elle se dit à l'heure de Paris,
+   quel que soit le fuseau de l'appareil : le client et le responsable
+   lisent la même chose. Le 1er du mois se dit « 1er ».
+3. **Sans l'API ni le réseau.** La ligne reste quand le résumé du compte
+   est en panne (`ZoneFailure`) et quand l'appareil est hors ligne.
+4. **Sans identifiant de déploiement**, c'est-à-dire en local, la ligne
+   dit « version locale », sans date ni identifiant. C'est le seul cas où
+   la ligne ne porte pas une valeur posée.
+5. **Discrète et lisible.** La ligne vient après « Supprimer mon compte »
+   dans l'ordre du document. Elle prend le jeton `fg.muted`, le même que
+   l'adresse sous le nom. Elle a un seul nom accessible : libellé, date
+   et identifiant, dans cet ordre, en une seule chaîne. Le Studio fixe la
+   ponctuation. La ligne ne déborde pas à 320 px.
 
 ### Ce que le banc lira
 
-Suite `verify_account`, plus une assertion dans `verify_a11y`.
+Suites `verify_account` et `verify_a11y`. Hors du critère 4, le banc
+pose toujours une valeur connue : un identifiant fixe et un instant
+fixe, que le Bureau d'études choisit.
 
-1. « Mon compte du client montre la ligne de version, avec la date et
-   l'identifiant que le paquet porte » ; la même pour « Mon compte du
-   coach ». Le banc doit pouvoir poser une valeur connue au lancement de
-   `vite` — la façon est au Bureau d'études. Sabotage : la ligne retirée
-   du coach seul ; l'identifiant tronqué à six.
+1. « Mon compte du client montre la ligne « Version » avec la date et
+   l'identifiant posés » ; la même chose pour « Mon compte du coach », au
+   même libellé. Sabotages : le libellé changé côté coach seul ;
+   l'identifiant tronqué à six caractères ; l'identifiant placé avant la
+   date.
 2. « Deux chargements de Mon compte, l'horloge avancée d'une heure entre
-   les deux, montrent la même ligne de version ». Sabotage : la date lue
-   à `Date.now()` au rendu.
-3. « Le résumé du compte en panne, la ligne de version reste à l'écran » ;
-   « hors ligne, la ligne de version reste à l'écran ». Sabotage : la
-   ligne rangée sous la condition `data &&`.
-4. « Sans identifiant de déploiement, la ligne dit « version locale » et
-   aucun identifiant ». Sabotage : le repli retiré.
-5. « À 320 px, Mon compte n'a aucun débordement horizontal avec la ligne
-   de version » (`verify_a11y`) ; « la ligne de version vient après
-   « Supprimer mon compte » dans l'ordre du document ».
+   les deux, montrent la même ligne ». Sabotage : la date lue à
+   `Date.now()` au rendu. « Un appareil réglé sur New York
+   (`timezoneId`) montre la même heure qu'un appareil à Paris ».
+   Sabotage : le fuseau retiré de la mise en forme.
+3. « Le résumé du compte en panne, la ligne reste à l'écran » ; « hors
+   ligne, la ligne reste à l'écran ». Sabotage : la ligne rangée sous la
+   condition `data &&`.
+4. « Lancé sans identifiant de déploiement, la ligne dit « version
+   locale », sans chiffre ni identifiant ». Sabotage : le repli retiré.
+5. Quatre assertions, chacune avec son sabotage :
+   - « La ligne vient après « Supprimer mon compte » ». Sabotage : la
+     ligne montée au-dessus de « Se déconnecter ».
+   - « Sa couleur est celle de l'adresse sous le nom ». Sabotage : le
+     jeton `fg` à la place de `fg.muted`.
+   - « Son nom accessible est la chaîne entière, libellé, date et
+     identifiant ». Sabotage : l'identifiant passé en `aria-hidden`.
+   - Dans `verify_a11y` : « à 320 px, Mon compte n'a aucun débordement
+     horizontal ». Sabotage : une largeur minimale de 360 px sur la ligne.
 
-Côté Vitest, la mise en forme de la date est de la logique pure
-(`domain/`) : « une mise en ligne du 12 décembre à 14 h 32 se dit
-« 12 décembre à 14 h 32 » », minuit et le 1ᵉʳ du mois compris.
+Côté Vitest, la mise en forme est de la logique pure, dans `domain/`.
+Quatre cas :
+
+- l'instant `2026-12-12T13:32Z` se dit « 12 décembre à 14 h 32 » ;
+- un instant d'été (`2026-07-01T12:05Z`) se dit « 1er juillet à 14 h 05 » ;
+- un instant proche de minuit (`2026-12-12T23:30Z`) se dit « 13 décembre
+  à 0 h 30 » ;
+- les mêmes cas, avec le fuseau du processus posé sur New York, donnent
+  les mêmes chaînes.
+
+**Le rejeu.** Les nouvelles assertions se rejouent contre tous les cas
+existants de leurs suites, dans le même commit
+(`npm run sabotage -- account`, `npm run sabotage -- a11y`). Un cas plus
+ancien qui les fait tomber doit le dire. On lance `npm run sabotage:check`
+avant chaque commit.
 
 ### Hors périmètre
 
 - **Le mécanisme de mise à jour** (`useAppUpdate`, `decideUpdate`, le
   bandeau) : ce besoin montre la version, il ne change pas la façon dont
-  elle arrive. Si la ligne révèle un défaut, c'est un besoin à part.
+  elle arrive.
+- **Dire pourquoi une version n'est pas arrivée**, par exemple le
+  bandeau ou une séance en cours : la ligne ne le sait pas.
 - **Un bouton « Rechercher une mise à jour »** ou un état « à jour » :
   l'application ne sait pas ce qui est en ligne sans le demander, et elle
   le demande déjà chaque minute.
-- **La version de l'API** : un autre dépôt, un autre déploiement ; un
-  `ajustement` ne touche pas l'API.
+- **Signaler une préversion** (Vercel, depuis `develop` ou une branche) :
+  une préversion montre sa date et son identifiant comme la production,
+  rien de plus.
+- **La version de l'API** : c'est un autre dépôt et un autre déploiement,
+  et l'API ne bouge pas.
 - **Un numéro tenu à la main** (`1.0.0` → `1.1.0`) : personne ne le
   tiendrait, et il mentirait au premier oubli.
-- **Une page « Nouveautés »** : un autre besoin.
-- **Copier la version** : une capture ou la lecture à voix haute
-  suffisent.
+- **L'année dans la date** : une version vieille d'un an ne se confond
+  avec aucune autre.
+- **Une page « Nouveautés », copier la version, épeler l'identifiant** :
+  une capture ou la date dictée suffisent.
+
+### Suivi
+
+Le retour du 12 décembre n'est plus une question de ce besoin : c'est au
+responsable de le suivre. À la prochaine mise en ligne, il regarde la
+ligne. Si la version ne s'installe toujours pas, alors qu'aucune séance
+ni aucune frappe n'est en cours, on ouvre un besoin sur `useAppUpdate`.
+Le Manager le porte au journal.
+
+Au Studio : la ligne entre dans la maquette (`docs/maquette.html`),
+cadres « Compte d'un client » et « Compte d'un coach ».
 
 ### Questions ouvertes
 
-- Date et identifiant, ou l'un des deux ? — Recommandation : les deux ;
-  la date se lit au téléphone, l'identifiant tranche entre deux mises en
-  ligne du même jour et se retrouve tel quel dans Vercel.
-- La date de quoi : la construction du paquet ou le commit ? —
-  Recommandation : la construction, c'est elle qui arrive sur l'appareil.
-- Une préversion Vercel (depuis `develop` ou une branche) doit-elle le
-  dire, par exemple « préversion » ? — Recommandation : oui si c'est
-  gratuit (Vercel le dit au build), sinon non ; à trancher au Bureau
-  d'études.
-- Le retour du 12 décembre : le téléphone montrait-il le bandeau, ou
-  sortait-il d'une séance guidée ? — Recommandation : le responsable
-  regarde la ligne à la prochaine mise en ligne ; si la version ne
-  s'installe toujours pas sans séance ni frappe en cours, on ouvre un
-  besoin sur `useAppUpdate`.
-- Faut-il ajouter la ligne à la maquette (`docs/maquette.html`) ? —
-  Recommandation : oui, au Studio, dans le cadre « Compte d'un client ».
+- L'heure de Paris plutôt que celle de l'appareil ? Recommandation :
+  Paris. Le client et le responsable doivent lire la même chaîne, et
+  tous deux sont en France.
+- Garder l'identifiant du commit sur la ligne ? Recommandation : oui,
+  en second et en petit. La date suffit à la voix, mais seul
+  l'identifiant se retrouve tel quel dans Vercel.
+- Ajouter le Bureau d'études à la route ? Recommandation : oui (voir
+  « Route »).
 
 ### Les voix
 
 Les remarques de chaque voix, et ce que Produit en a fait.
+
+**Voix du client**
+
+1. Un identifiant hexadécimal se dicte mal : intégré. La date vient en
+   premier, en mots, et c'est elle qui se dicte (critère 1). La question
+   « date et identifiant » est tranchée sur ce critère.
+2. La ligne est introuvable sans libellé : intégré. Le libellé est
+   « Version », le même dans les deux espaces.
+   - Écarté : remonter la ligne. C'est un outil de dépannage, pas un
+     réglage de tous les jours, et « tout en bas, la ligne Version » se
+     dit en une phrase.
+   - Écarté : « Version de Kettle ». On est déjà dans Kettle, et la
+     ligne doit tenir à 320 px avec sa valeur.
+3. Le lecteur d'écran et la lecture « d'un tenant » : intégré, avec un
+   seul nom accessible et une assertion pour le lire (critère 5).
+   - Écarté : épeler l'identifiant pour le lecteur d'écran. La date qui
+     le précède suffit à dépanner, et un lecteur d'écran épelle de
+     lui-même une chaîne qu'il ne connaît pas.
+4. La ligne ne distingue pas les cas : intégré. La promesse est retirée
+   (« Le problème », « Hors périmètre »), et le retour du 12 décembre
+   passe au suivi du responsable.
+5. Critères non vérifiables : intégré. La date est celle du build, qui
+   est la mise en ligne ; l'heure est celle de Paris ; le contraste est
+   le jeton `fg.muted`, lu par une assertion ; la préversion est tranchée
+   avant le Studio, hors périmètre.
+
+**Garde-fou**
+
+1. Le fuseau horaire : intégré, au critère 2, avec une assertion
+   `timezoneId` et un cas Vitest en fuseau de New York.
+2. La « version locale » : intégré. Elle n'a ni date ni identifiant, et
+   hors de ce cas le banc pose toujours une valeur connue.
+3. Le critère 5 lu en partie : intégré. Chaque lecture a son sabotage,
+   y compris celle de `verify_a11y`.
+4. Le rejeu des cas et `sabotage:check` : intégré, avec une ligne dans
+   « Ce que le banc lira ».
+5. Le périmètre qui gonfle : intégré. La préversion passe hors
+   périmètre. Le passage par la chaîne de construction est dit, avec la
+   route par le Bureau d'études. Le 12 décembre quitte les questions
+   ouvertes pour le suivi.
 
 ## Studio
 
@@ -180,8 +271,14 @@ La demande de fusion, la CI, la préversion, et le résumé final.
 
 | Pièce | Agent | Modèle | Jetons | Durée |
 |---|---|---|---|---|
+| Salle de réunion | `product` (fiche) | Opus | 61 005 | 1 min 37 s |
+| Salle de réunion | `guardian` | Sonnet | 27 027 | 36 s |
+| Salle de réunion | `client-voice` | Sonnet | 24 980 | 15 s |
+| Salle de réunion | `product` (synthèse) | Opus | 79 091 | 1 min 57 s |
 
 ## Journal
 
 - 2026-12-12 · Accueil · dossier ouvert, type `ajustement`, branche `need/001-account-version`.
 - 2026-12-12 · Salle de réunion · fiche, premier tour : cinq critères, cinq questions ouvertes ; le cadrage « n'arrive qu'après Maintenant » corrigé d'après le code.
+- 2026-12-12 · Salle de réunion · fiche, relue par `guardian` et `client-voice`, synthèse par `product` ; Bureau d'études proposé dans la route.
+- 2026-12-12 · Suivi · retour du 12 décembre (corrections absentes du téléphone) : la cause reste inexpliquée, la mise à jour se recharge seule hors frappe non enregistrée et hors séance guidée. À regarder à la prochaine mise en ligne avec la ligne de version ; besoin à part sur `useAppUpdate` si elle ne s'installe toujours pas.
